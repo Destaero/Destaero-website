@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <!-- Landfall mark for the browser tab: the Crook L (components/chrome/Logo.tsx). A favicon is its own document and cannot read the site's tokens, so the navy palette's navy and teal are set here, with white and aqua for dark tabs. -->
-  <style>.l{fill:#16225A}.d{fill:#0BA3AD}@media (prefers-color-scheme:dark){.l{fill:#FFFFFF}.d{fill:#6FE3EA}}</style>
-  <path class="l" d="M3 29V9l6-6h3v19h12v7z"/>
-  <circle class="d" cx="24" cy="25.5" r="5.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
+  <!-- Landfall mark for the browser tab: Glidepath (components/chrome/Logo.tsx, logo v3, design/logo-r6/), cut for 16px on the same construction: a heavier arc (8 to 9.6), a bigger island, one band of sea, edges on the 3-unit pixel grid. A favicon is its own document and cannot read the site's tokens, so the palette's navy, action blue and cyan are written here; in a dark browser the arc turns white and the sea bright cyan, as on the site's dark grounds. -->
+  <style>.a{fill:#0E2357}.i{fill:#1A5FD6}.s{fill:#0A8DB8}@media (prefers-color-scheme:dark){.a{fill:#FFFFFF}.s{fill:#4CCFF2}}</style>
+  <path class="a" d="M0 6A28 28 0 0 1 26.55 25.1L17.52 28.13A20.07 20.07 0 0 0 0 14Z"/>
+  <path class="i" d="M27 33A10.5 10.5 0 0 1 48 33Z"/>
+  <path class="s" d="M3 36H45A3 3 0 0 1 45 42H3A3 3 0 0 1 3 36Z"/>
 </svg>

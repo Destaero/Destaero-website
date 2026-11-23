@@ -15,6 +15,7 @@ import { supplyMode } from '@/server/env';
 import { log } from '@/server/log';
 import { fareFor, type FareId, type FlightSearch, type Offer, type PriceCheck } from '@/lib/travel/flights';
 import type { Dict } from '@/lib/travel/registry';
+import type { ExtraBag } from '@/lib/travel/rules';
 
 export type SearchResponse = { searchId: string; searchedAt: number; expiresAt: number; supplier: string; offers: Offer[]; dict: Dict };
 
@@ -47,6 +48,29 @@ export async function checkFare(offerId: string, fare: FareId): Promise<PriceChe
   if (q.status !== 'ok') return q;
   if (q.total === f.total) return { status: 'ok', total: q.total, offerId: f.offerId };
   return { status: q.total > f.total ? 'up' : 'down', total: q.total, delta: q.total - f.total, offerId: f.offerId };
+}
+
+/* round 6: the extra bags each fare of an itinerary can add, by fare tier (null: couldn't be checked).
+   Fares whose supplier already priced them (the simulated catalogue) answer from the stored offer;
+   Duffel is asked once per fare offer, and the answer is kept for ten minutes. */
+const EXTRAS_MS = 10 * 60 * 1000;
+const extrasCache = new Map<string, { at: number; extras: ExtraBag[] | null }>();
+export async function fareExtras(offerId: string, only?: FareId): Promise<Partial<Record<FareId, ExtraBag[] | null>> | null> {
+  const it = await getItinerary(offerId);
+  if (!it || Date.now() > it.offer.expiresAt) return null;
+  const supplier = flightSupplier(it.stored.supplier);
+  const fares = only ? it.offer.fares.filter((f) => f.id === only) : it.offer.fares;
+  const entries = await Promise.all(fares.map(async (f): Promise<[FareId, ExtraBag[] | null]> => {
+    if (f.rules?.extras) return [f.id, f.rules.extras];
+    if (!supplier.extras) return [f.id, null];
+    const hit = extrasCache.get(f.offerId);
+    if (hit && Date.now() - hit.at < EXTRAS_MS) return [f.id, hit.extras];
+    const extras = await supplier.extras(f.offerId).catch((e) => { log.warn('flights.extras_failed', { error: String(e) }); return null; });
+    if (extras) extrasCache.set(f.offerId, { at: Date.now(), extras });
+    if (extrasCache.size > 500) extrasCache.delete(extrasCache.keys().next().value!);
+    return [f.id, extras];
+  }));
+  return Object.fromEntries(entries);
 }
 
 /* the same flights from a new search, or null when they're gone */

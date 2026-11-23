@@ -10,6 +10,7 @@
 import 'server-only';
 import type { Dict } from '@/lib/travel/registry';
 import type { FlightSearch, Offer } from '@/lib/travel/flights';
+import type { ExtraBag } from '@/lib/travel/rules';
 import type { Hotel, StayCard, StaySearch, RatePlan, Room } from '@/lib/travel/hotels';
 
 export type SupplierName = 'duffel' | 'simulated';
@@ -62,6 +63,9 @@ export interface FlightSupplier {
   /* after an ambiguous failure: did an order get made for this offer after all? */
   findOrder(offerId: string, bookingId: string): Promise<FlightOrderResult | null>;
   getDocuments(orderId: string): Promise<FlightOrderResult['documents']>;
+  /* round 6: extra bags the airline sells with one fare (its supplier offer id); null when it couldn't be checked.
+     Absent: the supplier's fares already carry their extras (rules.extras). */
+  extras?(offerId: string): Promise<ExtraBag[] | null>;
 }
 
 /* ---------- stays ---------- */

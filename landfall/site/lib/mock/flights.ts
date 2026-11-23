@@ -17,6 +17,7 @@ import { CABINS, isCabin, type Cabin } from '@/lib/cabins';
 import { GEO, airport, blockMinutes, distanceKm, hash, pick, rng, tz } from '@/lib/mock/geo';
 import { addIsoDays, fromIso } from '@/lib/format';
 import { CAT, type CatFamily } from '@/lib/mock/catalogue';
+import type { Bag, BagKind, Dims, ExtraBag, FareRules, Fee, Rule, SeatRule } from '@/lib/travel/rules';
 
 /* ===== Airlines (fictional; codes for the demo only, never production) ===== */
 export type Airline = { code: string; name: string; aircraft: string; longAircraft: string; ticketPrefix: string; online: boolean };
@@ -466,4 +467,77 @@ export function lowestByDate(s: FlightSearch, dates: string[]): { date: string; 
     const list = generateOffers(q, Date.now());
     return { date, lowest: list.length ? Math.min(...list.map((o) => o.perSeat)) : null };
   });
+}
+
+/* ===== Round 6 (FARES): sample fare rules for the demo catalogue =====
+   The fare's own cells (catalogue) say what's included, the weights and the change and refund fees;
+   the bag sizes, extra bag prices and seat prices below are made up for the demo, like every
+   airline and price in this file. Long-haul extras cost 60% more. Rules carry sample: 'demo'. */
+type BagSpec = { personal: Dims; cabin: Dims; linear: number; extraChecked: number; extraCabin: number; seat: number };
+const SPEC: BagSpec = { personal: [40, 30, 15], cabin: [55, 40, 23], linear: 158, extraChecked: 4500, extraCabin: 3000, seat: 1500 };
+const SPECS: Record<string, Partial<BagSpec>> = {
+  KT: { personal: [40, 30, 20], extraChecked: 4000, extraCabin: 2500, seat: 1200 },
+  TQ: { cabin: [56, 36, 23], extraChecked: 5500, seat: 1800 },
+  LP: { personal: [43, 33, 20], extraChecked: 4500, extraCabin: 3500, seat: 1400 },
+  PQ: { cabin: [55, 35, 25], extraChecked: 5000, seat: 1600 },
+  WE: { personal: [40, 25, 20], extraChecked: 3800, extraCabin: 2800, seat: 1000 },
+  AQ: { cabin: [56, 45, 25], extraChecked: 6000, seat: 2000 },
+  GN: { personal: [45, 35, 20], extraChecked: 3500, seat: 1500 },
+  VQ: { extraChecked: 5000, seat: 1300 },
+  TY: { cabin: [56, 36, 23], extraChecked: 7000, seat: 2200 },
+  HQ: { cabin: [55, 40, 20], extraChecked: 8000, seat: 2500 },
+  CQ: { extraChecked: 4800, extraCabin: 3200, seat: 1700 },
+  LQ: { extraChecked: 4200, seat: 1100 }
+};
+const usd = (amount: number): Fee => ({ amount, currency: 'USD' });
+
+function bagFrom(kind: BagKind, cell: string, spec: BagSpec): Bag {
+  const c = cell.trim();
+  if (/^For a fee/i.test(c)) return { kind, status: 'fee', quantity: 0 };
+  if (!c || /^(Not included|No )/i.test(c)) return { kind, status: 'none', quantity: 0 };
+  const n = parseInt(c, 10) || 1;
+  const kg = /(\d+)\s*kg/.exec(c)?.[1];
+  if (kind === 'personal') return { kind, status: 'included', quantity: n, dims: spec.personal };
+  if (kind === 'cabin') return { kind, status: 'included', quantity: n, kg: kg ? +kg : null, dims: spec.cabin };
+  return { kind, status: 'included', quantity: n, kg: kg ? +kg : null, linear: spec.linear };
+}
+/* "Not allowed", "Not refundable"; "... $75 per traveler ..."; anything else allowed at no fee */
+function ruleFrom(cell: string): Rule {
+  const c = cell.trim();
+  if (!c) return { status: 'unknown' };
+  if (/^Not (allowed|refundable)/i.test(c)) return { status: 'no' };
+  const fee = /\$(\d+(?:\.\d{1,2})?)/.exec(c);
+  if (fee) return { status: 'fee', fee: usd(Math.round(parseFloat(fee[1]) * 100)), perTraveler: /per traveler/i.test(c) };
+  return { status: 'free' };
+}
+
+export function fareRulesFor(o: Offer, f: Fare): FareRules | undefined {
+  const r = f.rows;
+  if (!r) return undefined;
+  const spec: BagSpec = { ...SPEC, ...SPECS[o.owner] };
+  const long = distanceKm(o.slices[0].from, o.slices[0].to) > 4500;
+  const price = (c: number) => Math.round((c * (long ? 1.6 : 1)) / 500) * 500;
+  const adult = [bagFrom('personal', r.personal, spec), bagFrom('cabin', r.cabin, spec), bagFrom('checked', r.checked, spec)];
+  const checkedIn = adult[2].status === 'included';
+  /* an infant on a lap: a small bag for the baby's things, and a 10 kg bag when the fare checks one */
+  const infant: Bag[] = [
+    { kind: 'personal', status: 'included', quantity: 1, dims: spec.personal },
+    { kind: 'cabin', status: 'none', quantity: 0 },
+    checkedIn ? { kind: 'checked', status: 'included', quantity: 1, kg: 10, linear: spec.linear } : { kind: 'checked', status: 'none', quantity: 0 }
+  ];
+  const legs = o.slices.map((_, i) => i);
+  const extras: ExtraBag[] = [];
+  for (const i of legs) {
+    if (adult[1].status === 'fee') extras.push({ kind: 'cabin', price: usd(price(spec.extraCabin)), max: 1, kg: 10, dims: spec.cabin, legs: [i] });
+    if (adult[2].status === 'fee') extras.push({ kind: 'checked', price: usd(price(spec.extraChecked)), max: 3, kg: 23, dims: null, legs: [i] });
+    else if (checkedIn) extras.push({ kind: 'checked', price: usd(price(Math.round(spec.extraChecked * 1.5))), max: 2, kg: adult[2].kg ?? 23, dims: null, legs: [i] });
+  }
+  const seatCell = r.seat.trim();
+  const seat: SeatRule = /^Choose/i.test(seatCell) ? { status: 'included', ...(/extra legroom/i.test(seatCell) ? { extraLegroom: true } : {}) }
+    : /assigned/i.test(seatCell) ? { status: 'assigned', fee: /For a fee/i.test(seatCell) ? usd(price(spec.seat)) : null } : { status: 'unknown' };
+  return {
+    sample: 'demo', carrier: o.owner, rulesUrl: null, cabin: cabinShort(o.cabin), brand: f.name,
+    bags: [{ legs, adult, ...(o.passengers.infants ? { infant } : {}) }], extras,
+    change: ruleFrom(r.changes), refund: ruleFrom(r.refunds), seat
+  };
 }

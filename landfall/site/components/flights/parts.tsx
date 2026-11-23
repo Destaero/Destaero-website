@@ -14,12 +14,16 @@
    - ExpiryLine and ExpiredDialog: Duffel offers expire 30 minutes
      after the search
    - FareChange: the fare went up or down banner
+   Round 4 (refine-r4.md 6): amounts print in the display currency before
+   payment; checkout and the confirmation pass usd so the charged amounts
+   stay in US dollars.
    Copy: landfall/content/copy.md, Flights and Booking and payment.
    ===================================================================== */
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { airlineName, airlineOf, airport, cityOf, type Fare, type Slice, type Pax } from '@/lib/travel/flights';
-import { clock, duration, durationLong, money } from '@/lib/format';
+import { clock, duration, durationLong } from '@/lib/format';
+import { useMoney } from '@/components/chrome/Currency';
 import { airportFull, layoverRow, legHeading, legNote, nextDay, paxLine, stopsLower, travelersWord } from '@/lib/text';
 import { cabinLabel, type Cabin } from '@/lib/cabins';
 import Icon from '@/components/ui/Icon';
@@ -120,16 +124,19 @@ export function Timeline({ slices, cabin, headingLevel = 3, baggage }: { slices:
 /* ---------- price breakdown ---------- */
 export type BreakdownRows = { rows: [string, number][]; total: number; unit: string; line?: string };
 
-export function Breakdown({ open, onClose, data }: { open: boolean; onClose: () => void; data: BreakdownRows }) {
+export function Breakdown({ open, onClose, data, usd }: { open: boolean; onClose: () => void; data: BreakdownRows; usd?: boolean }) {
+  const m = useMoney();
+  const fmt = usd ? m.usd : m.show;
   return (
-    <Dialog open={open} onClose={onClose} title="Price breakdown" sheet footer={<Button variant="ghost" onClick={onClose}>Close</Button>} closeLabel="Close price breakdown">
+    <Dialog open={open} onClose={onClose} title="Price breakdown" sheet footer={<Button variant="outline" onClick={onClose}>Close</Button>} closeLabel="Close price breakdown">
       <dl className="f-bd">
         {data.rows.map(([k, v]) => (
-          <div className="f-bd__row" key={k}><dt>{k}</dt><dd className="t-num">{money(v)}</dd></div>
+          <div className="f-bd__row" key={k}><dt>{k}</dt><dd className="t-num">{fmt(v)}</dd></div>
         ))}
-        <div className="f-bd__row -total"><dt>Total</dt><dd className="t-num">{money(data.total)}</dd></div>
+        <div className="f-bd__row -total"><dt>Total</dt><dd className="t-num">{fmt(data.total)}</dd></div>
       </dl>
       <p className="f-bd__unit t-small t-muted t-num">{data.unit}</p>
+      {!usd && !m.isUsd && <p className="c-pay">You pay {m.usd(data.total)}</p>}
       {data.line && <p className="f-bd__line t-small">{data.line}</p>}
     </Dialog>
   );
@@ -167,7 +174,7 @@ export function ExpiryLine({ expiresAt, confirmed, onExpire }: { expiresAt: numb
 export function ExpiredDialog({ open, onRefresh, backHref, busy }: { open: boolean; onRefresh: () => void; backHref: string; busy?: boolean }) {
   return (
     <Dialog open={open} onClose={() => {}} dismissable={false} title="This price has expired"
-      footer={<><ButtonLink variant="ghost" href={backHref}>Back to results</ButtonLink><Button onClick={onRefresh} disabled={busy} aria-busy={busy || undefined}>Refresh the price</Button></>}>
+      footer={<><ButtonLink variant="outline" href={backHref}>Back to results</ButtonLink><Button onClick={onRefresh} disabled={busy} aria-busy={busy || undefined}>Refresh the price</Button></>}>
       <p className="t-body">Airline prices are only valid for a short time after a search. Refresh to get the current price for this flight.</p>
     </Dialog>
   );
@@ -175,10 +182,11 @@ export function ExpiredDialog({ open, onRefresh, backHref, busy }: { open: boole
 
 /* ---------- the booking summary card ---------- */
 /* place: the destination's airport code or city; its own water photo heads the card (the concept: see the place first) */
-export function TripSummary({ title = 'Your trip', lines, total, unit, onBreakdown, expiry, action, after, className, place }: {
+export function TripSummary({ title = 'Your trip', lines, total, unit, onBreakdown, expiry, action, after, className, place, usd }: {
   title?: string; lines: ReactNode[]; total: number; unit: string; onBreakdown: () => void;
-  expiry?: ReactNode; action?: ReactNode; after?: ReactNode; className?: string; place?: string;
+  expiry?: ReactNode; action?: ReactNode; after?: ReactNode; className?: string; place?: string; usd?: boolean;
 }) {
+  const m = useMoney();
   const d = place ? destinationPhoto(place) : undefined;
   return (
     <section className={['m-summary f-sum', className || ''].filter(Boolean).join(' ')} aria-label={title}>
@@ -188,7 +196,7 @@ export function TripSummary({ title = 'Your trip', lines, total, unit, onBreakdo
         {lines.map((l, i) => <li key={i}>{l}</li>)}
       </ul>
       <div className="m-total f-sum__total">
-        <Price total={total} unit={unit} size="lg" onBreakdown={onBreakdown} breakdownLabel={`${money(total)} total. See price breakdown`} />
+        <Price total={total} unit={unit} size="lg" onBreakdown={onBreakdown} usd={usd} payLine breakdownLabel={`${usd ? m.usd(total) : m.label(total)} total. See price breakdown`} />
         <button type="button" className="a-link f-sum__bd" onClick={onBreakdown}>See price breakdown</button>
         {expiry}
       </div>
@@ -199,19 +207,22 @@ export function TripSummary({ title = 'Your trip', lines, total, unit, onBreakdo
 }
 
 /* ---------- fare went up or down ---------- */
-export function FareChange({ before, after, pax, onContinue, backHref }: { before: number; after: number; pax: Pax; onContinue: () => void; backHref: string }) {
+export function FareChange({ before, after, pax, onContinue, backHref, usd }: { before: number; after: number; pax: Pax; onContinue: () => void; backHref: string; usd?: boolean }) {
+  const m = useMoney();
+  const money = usd ? m.usd : m.show;
+  const said = usd ? m.usd : m.label;
   const up = after > before;
   const n = travelersWord(pax.adults + pax.children + pax.infants);
   return (
     <Notice tone={up ? 'warn' : 'success'} focusOnMount className="f-change"
-      title={up ? `The price went up by ${money(after - before)}` : `The price went down by ${money(before - after)}`}
+      title={up ? `The price went up by ${said(after - before)}` : `The price went down by ${said(before - after)}`}
       actions={up
-        ? <><Button onClick={onContinue}>Continue at {money(after)}</Button><ButtonLink variant="ghost" href={backHref}>Back to results</ButtonLink></>
+        ? <><Button onClick={onContinue}>Continue at {money(after)}</Button><ButtonLink variant="outline" href={backHref}>Back to results</ButtonLink></>
         : <Button onClick={onContinue}>Continue</Button>}>
       <p>{up
-        ? `The airline changed the fare after you searched. Your new total for ${n} is ${money(after)}, taxes and fees included.`
-        : `The airline lowered the fare after you searched. The new total for ${n} is ${money(after)}, taxes and fees included.`}</p>
-      <p className="f-change__was t-num"><s aria-hidden="true">{money(before)}</s> <b aria-hidden="true">{money(after)}</b><span className="sr-only">Was {money(before)}, now {money(after)}</span></p>
+        ? `The airline changed the fare after you searched. Your new total for ${n} is ${said(after)}, taxes and fees included.`
+        : `The airline lowered the fare after you searched. The new total for ${n} is ${said(after)}, taxes and fees included.`}</p>
+      <p className="f-change__was t-num"><s aria-hidden="true">{money(before)}</s> <b aria-hidden="true">{money(after)}</b><span className="sr-only">Was {said(before)}, now {said(after)}</span></p>
     </Notice>
   );
 }
@@ -230,7 +241,8 @@ export function cellKind(cell?: string): CellKind {
   const c = (cell ?? '').trim();
   if (!c) return 'no';
   if (/^For a fee/i.test(c)) return 'fee';
-  if (/^(Not allowed|Not refundable|Not included|No |Seat assigned at check-in)/i.test(c)) return 'no';
+  /* FIX1: Duffel's "Assigned at check-in" is no seat choice, so it never gets a tick */
+  if (/^(Not allowed|Not refundable|Not included|No |Seat assigned at check-in|Assigned at check-in)/i.test(c)) return 'no';
   return 'yes';
 }
 /* every fare says what it includes (lib/travel/flights.ts, Fare.has), from Duffel's

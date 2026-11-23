@@ -25,10 +25,10 @@ import type { Booking, FlightBooking, StayBooking } from '@/lib/travel/bookings'
 import { airlineName, cityOf, registerDict } from '@/lib/travel/flights';
 import { cityById } from '@/lib/travel/hotels';
 import { AIRPORTS } from '@/lib/data/places';
-import { clock, dateLine, dayMonth, dayRange, isoNights, money, plural } from '@/lib/format';
+import { clock, dateLine, dayMonth, dayRange, isoNights, plural } from '@/lib/format';
+import { useMoney } from '@/components/chrome/Currency';
 import { STATUS_LABEL, STATUS_TONE, airportFull, bookingLine, bookingStart, bookingTitle, countdown, guestsLine, legHeading, legNote, paxLine } from '@/lib/text';
 import { destinationPhoto, placePhoto } from '@/lib/data/destinations';
-import FlightPath from '@/components/ui/FlightPath';
 import { DEFAULT_ORIGIN } from '@/lib/site';
 import { perTraveler } from '@/components/flights/trip';
 import { SITE } from '@/lib/site';
@@ -38,7 +38,15 @@ import Photo from '@/components/ui/Photo';
 import Dialog from '@/components/ui/Dialog';
 import Notice from '@/components/ui/Notice';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { FareRulesPanel, useFee } from '@/components/flights/FareRules';
+import { NO_SHOW, REFUND_PAID, changeShort, refundShort } from '@/lib/travel/rules';
+import { StayTerms } from '@/components/booking/StayTerms';
 import { useSavedTravelers } from './Profile';
+/* round 6 (TRIPS): Trips with Booked and Saved, Find your booking, the drawn empty state */
+import { useSearchParams } from 'next/navigation';
+import { useSavedCount } from '@/lib/saved';
+import { EmptyCard, SavedPanel } from './Saved';
+import FindBooking from './FindBooking';
 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const isUpcoming = (b: Booking, t: string) => b.status !== 'canceled' && b.status !== 'completed' && b.status !== 'failed' && bookingStart(b) >= t;
@@ -64,7 +72,16 @@ const TABS: Tab[] = ['upcoming', 'past', 'canceled'];
 
 type Load = { state: 'loading' } | { state: 'signed-out' } | { state: 'failed' } | { state: 'ok'; bookings: Booking[] };
 
+/* round 6 (TRIPS): the page is "Trips", with Booked (Upcoming, Past, Canceled, as before) and Saved
+   (components/account/Saved.tsx) as its top tabs. The tab lives in the URL (?tab=saved), so the
+   header menu can link to it and Back and Forward move between them; both panels stay mounted, so
+   switching never reloads the bookings. "Find your booking" sits under either. */
+type Top = 'booked' | 'saved';
+const TOPS: Top[] = ['booked', 'saved'];
+
 export function MyBookings() {
+  /* money already paid is always US dollars, "US$" once another currency is chosen (refine-r4.md 6.6) */
+  const money = useMoney().usd;
   const session = useSession();
   const user = session.user;
   const { list: travelerList } = useSavedTravelers(!!user);
@@ -72,6 +89,14 @@ export function MyBookings() {
   const [tab, setTab] = useState<Tab>('upcoming');
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const t = todayIso();
+  const top: Top = useSearchParams().get('tab') === 'saved' ? 'saved' : 'booked';
+  const savedCount = useSavedCount();
+  const goTop = (k: Top) => { if (k !== top) window.history.pushState(null, '', k === 'saved' ? '/bookings?tab=saved' : '/bookings'); };
+  const onTopKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const n = TOPS[(TOPS.indexOf(top) + 1) % TOPS.length];
+    goTop(n); document.getElementById(`tr-tab-${n}`)?.focus();
+  };
 
   const fetchBookings = useCallback(async () => {
     setLoad({ state: 'loading' });
@@ -92,30 +117,6 @@ export function MyBookings() {
   const canceled = all.filter((b) => b.status === 'canceled').sort((a, b) => bookingStart(b).localeCompare(bookingStart(a)));
   const lists: Record<Tab, Booking[]> = { upcoming, past, canceled };
 
-  if (load.state === 'loading') return <div className="l-container b-dash"><h1 className="t-display t-h1">My bookings</h1><p className="t-muted b-loading" role="status">Loading your bookings</p></div>;
-  if (load.state === 'signed-out') return (
-    <div className="l-container b-dash">
-      <h1 className="t-display t-h1">My bookings</h1>
-      <div className="m-card b-empty">
-        <Photo name="destinations/lisbon-tagus-golden" alt="" sizes="(min-width: 1025px) 520px, 100vw" className="b-empty__photo" />
-        <div className="b-empty__text">
-          <h2 className="t-display t-h2">Sign in to see your bookings</h2>
-          <p className="t-lead">Your upcoming and past bookings, references and e-ticket numbers are kept in your account.</p>
-          <div className="b-actions"><ButtonLink href="/login?next=/bookings" arrow>Sign in</ButtonLink><ButtonLink variant="ghost" href="/register?next=/bookings">Create an account</ButtonLink></div>
-        </div>
-      </div>
-      <div className="bk-dash__more"><RecentSearches /></div>
-    </div>
-  );
-  if (load.state === 'failed') return (
-    <div className="l-container b-dash">
-      <h1 className="t-display t-h1">My bookings</h1>
-      <Notice tone="error" focusOnMount title="We couldn’t load your bookings" actions={<Button onClick={() => void fetchBookings()}>Try again</Button>}>
-        <p>Your bookings are safe. Try again in a moment, or find them in your confirmation emails.</p>
-      </Notice>
-    </div>
-  );
-
   const list = lists[tab];
   const [next, ...rest] = tab === 'upcoming' ? list : [null, ...list];
   const onKey = (e: KeyboardEvent) => {
@@ -124,10 +125,38 @@ export function MyBookings() {
     setTab(n); document.getElementById(`tab-${n}`)?.focus();
   };
 
+  const booked = load.state === 'loading'
+    ? <div className="b-loading" role="status"><span className="sr-only">Loading your trips</span>{/* FIX1: a skeleton of the tabs and one trip, not bare text */}<span className="a-skel b-loading__tabs" aria-hidden="true" /><span className="a-skel b-loading__card" aria-hidden="true" /></div>
+    : load.state === 'signed-out' ? (
+      <div className="m-card b-empty">
+        <Photo name="destinations/lisbon-tagus-golden" alt="" sizes="(min-width: 1025px) 520px, 100vw" className="b-empty__photo" />
+        <div className="b-empty__text">
+          <h2 className="t-section">Sign in to see your trips</h2>
+          <p className="t-body t-muted">Upcoming and past bookings, with their references and e-ticket numbers, are kept in your account.</p>
+          <div className="b-actions"><ButtonLink href="/login?next=/bookings" arrow>Sign in</ButtonLink><ButtonLink variant="outline" href="/register?next=/bookings">Create an account</ButtonLink></div>
+        </div>
+      </div>
+    )
+    : load.state === 'failed' ? (
+      <Notice tone="error" focusOnMount title="We couldn’t load your trips" actions={<Button onClick={() => void fetchBookings()}>Try again</Button>}>
+        <p>Your bookings are safe. Try again in a moment, or find them in your confirmation emails.</p>
+      </Notice>
+    ) : null;
+
   return (
     <div className="l-container b-dash">
-      <h1 className="t-display t-h1">My bookings</h1>
-      <div className="a-texttabs b-tabs" role="tablist" aria-label="My bookings" onKeyDown={onKey}>
+      <h1 className="t-page">Trips</h1>
+      <div className="a-texttabs tr-tabs" role="tablist" aria-label="Trips" onKeyDown={onTopKey}>
+        {TOPS.map((k) => (
+          <button key={k} id={`tr-tab-${k}`} type="button" role="tab" className="a-texttab" aria-selected={top === k} aria-controls={`tr-${k}`} tabIndex={top === k ? 0 : -1} onClick={() => goTop(k)}>
+            {k === 'booked' ? 'Booked' : 'Saved'}{k === 'saved' && savedCount > 0 && <span className="b-tabs__n t-num">{savedCount}</span>}
+          </button>
+        ))}
+      </div>
+      <div id="tr-saved" role="tabpanel" aria-labelledby="tr-tab-saved" className="tr-panel" hidden={top !== 'saved'}><SavedPanel /></div>
+      <div id="tr-booked" role="tabpanel" aria-labelledby="tr-tab-booked" className="tr-panel" hidden={top !== 'booked'}>
+      {booked ?? <>
+      <div className="a-texttabs b-tabs" role="tablist" aria-label="Booked trips" onKeyDown={onKey}>
         {TABS.map((k) => (
           <button key={k} id={`tab-${k}`} type="button" role="tab" className="a-texttab" aria-selected={tab === k} aria-controls="b-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>
             {TAB_LABEL[k]}<span className="b-tabs__n t-num">{lists[k].length}</span>
@@ -136,15 +165,10 @@ export function MyBookings() {
       </div>
       <div id="b-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="b-panel">
         {list.length === 0 ? (
-          <div className="m-card b-empty">
-            <Photo name={tab === 'upcoming' ? 'promo/ferry-deck-puget-sound' : 'pages/harbour-dawn-boats'} alt="" sizes="(min-width: 1025px) 520px, 100vw" className="b-empty__photo" />
-            <div className="b-empty__text">
-              {tab === 'upcoming' && <FlightPath mode="once" className="b-empty__route" />}
-              <h2 className="t-display t-h2">{tab === 'upcoming' ? 'No trips yet' : tab === 'past' ? 'No past trips yet' : 'No canceled bookings'}</h2>
-              <p className="t-lead">{tab === 'upcoming' ? 'Book a flight or a hotel and it will wait for you here.' : tab === 'past' ? 'Trips move here once they’re over.' : 'Bookings that are canceled stay here, with their refund details.'}</p>
-              {tab === 'upcoming' && <div className="b-actions"><ButtonLink href="/#search" arrow>Start a search</ButtonLink></div>}
-            </div>
-          </div>
+          <EmptyCard art="trips"
+            title={tab === 'upcoming' ? 'No trips yet' : tab === 'past' ? 'No past trips yet' : 'No canceled bookings'}
+            body={tab === 'upcoming' ? 'Your next booking shows here, with its reference and travel documents.' : tab === 'past' ? 'Trips move here once they’re over.' : 'Canceled bookings stay here, with their refund details.'}
+            actions={<ButtonLink href="/#search" arrow>Start a search</ButtonLink>} />
         ) : (
           <>
             {next && (
@@ -175,7 +199,7 @@ export function MyBookings() {
                     <div className="b-row__end bk-row__end">
                       <Chip b={b} />
                       <span className="bk-row__total t-num">{money(b.amounts.total)}</span>
-                      <ButtonLink variant="ghost" href={`/bookings/${b.ref}`} aria-label={`View booking ${b.ref}, ${bookingTitle(b)}`}>View booking</ButtonLink>
+                      <ButtonLink variant="outline" href={`/bookings/${b.ref}`} aria-label={`View booking ${b.ref}, ${bookingTitle(b)}`}>View booking</ButtonLink>
                     </div>
                   </li>
                 ))}
@@ -184,8 +208,13 @@ export function MyBookings() {
           </>
         )}
       </div>
+      </>}
+      </div>
 
-      <div className="bk-dash__more">
+      <FindBooking />
+
+      {top === 'booked' && load.state === 'signed-out' && <div className="bk-dash__more"><RecentSearches /></div>}
+      {top === 'booked' && load.state === 'ok' && <div className="bk-dash__more">
         <RecentSearches />
         <section className="m-card -pad bk-saved" aria-labelledby="bk-saved-h">
           <div className="bk-saved__head">
@@ -202,12 +231,12 @@ export function MyBookings() {
             </ul>
           )}
         </section>
-      </div>
+      </div>}
     </div>
   );
 }
 
-const pendingLine = (b: Booking) => `The ${b.kind === 'flight' ? 'airline' : 'hotel'} is confirming this booking. We’ll email you when it’s done.`;
+const pendingLine = (b: Booking) => `The ${b.kind === 'flight' ? 'airline' : 'property'} is confirming this booking. We’ll email you when it’s done.`;
 
 function recentHref(r: Recent): string {
   const p = r.params;
@@ -284,7 +313,7 @@ function PopularCard({ code, note }: { code: string; note?: boolean }) {
       <Photo name={ph.name} alt="" sizes="(min-width: 1025px) 260px, (min-width: 641px) 33vw, 100vw" className="bk-recent__photo" />
       <span className="bk-recent__text">
         <span className="bk-recent__label">{DEFAULT_ORIGIN.city} to {city}</span>
-        <span className="t-small t-muted t-num">{note ? `Popular from ${DEFAULT_ORIGIN.city}` : 'See the fares for your dates'}</span>
+        <span className="t-small t-muted t-num">{note ? `Popular from ${DEFAULT_ORIGIN.city}` : 'Pick dates to see fares'}</span>
       </span>
       <Link prefetch={false} className="a-link bk-recent__go" href={`/flights?from=${DEFAULT_ORIGIN.code}&to=${code}`} aria-label={`Search flights from ${DEFAULT_ORIGIN.city} to ${city}`}>Search</Link>
     </li>
@@ -303,6 +332,9 @@ function PopularSearches() {
 type One = { state: 'loading' } | { state: 'missing' } | { state: 'failed' } | { state: 'ok'; b: Booking };
 
 export function BookingDetail({ bookingRef: reference }: { bookingRef: string }) {
+  /* money already paid is always US dollars, "US$" once another currency is chosen (refine-r4.md 6.6) */
+  const money = useMoney().usd;
+  const paidWord = useMoney().isUsd ? '' : ', charged in US dollars';
   const [one, setOne] = useState<One>({ state: 'loading' });
   const [breakdown, setBreakdown] = useState(false);
   const fetchOne = useCallback(async () => {
@@ -324,9 +356,9 @@ export function BookingDetail({ bookingRef: reference }: { bookingRef: string })
   );
   if (one.state === 'missing') return (
     <div className="l-narrow b-missing">
-      <h1 className="t-display t-h1">We couldn’t find that page</h1>
-      <p className="t-lead">The link may be broken, or the page may have moved. Start a new search or go back to the home page.</p>
-      <div className="b-actions"><ButtonLink href="/bookings" arrow>Go to My bookings</ButtonLink></div>
+      <h1 className="t-page">We couldn’t find this booking</h1>
+      <p className="t-lead">The link may be wrong, or the booking may be on another account. Your trips list every booking you’ve made while signed in.</p>
+      <div className="b-actions"><ButtonLink href="/bookings" arrow>View your trips</ButtonLink></div>
     </div>
   );
   const b = one.b;
@@ -335,16 +367,16 @@ export function BookingDetail({ bookingRef: reference }: { bookingRef: string })
 
   return (
     <div className="l-container b-detail">
-      <Link prefetch={false} className="a-textbtn h-detail__back" href="/bookings"><Icon name="arrow-l" />My bookings</Link>
+      <Link prefetch={false} className="a-textbtn h-detail__back" href="/bookings"><Icon name="arrow-l" />Your trips</Link>
       <header className="b-detail__head">
         <Chip b={b} />
-        <h1 className="t-display t-h1">{b.kind === 'flight' ? bookingTitle(b) : b.stay.name}</h1>
+        <h1 className="t-page">{b.kind === 'flight' ? bookingTitle(b) : b.stay.name}</h1>
         <TestNote b={b} />
       </header>
       {canceled && <CanceledBanner b={b} />}
       {b.status === 'pending' && <Notice tone="info" title="Almost there">{pendingLine(b)}</Notice>}
       {b.status === 'changed' && b.kind === 'flight' && (
-        <Notice tone="warn" title={`${airlineName(b.airline)} has changed your flight times`} actions={<ButtonLink href={`/contact?ref=${b.ref}&topic=change`} variant="ghost">Contact us</ButtonLink>}>
+        <Notice tone="warn" title={`${airlineName(b.airline)} has changed your flight times`} actions={<ButtonLink href={`/contact?ref=${b.ref}&topic=change`} variant="outline">Contact us</ButtonLink>}>
           The airline changed the schedule of this booking. Check the times below. If they don’t work for you, contact us with your booking reference.
         </Notice>
       )}
@@ -353,7 +385,7 @@ export function BookingDetail({ bookingRef: reference }: { bookingRef: string })
         {!canceled && <CalendarButton b={b} />}
         <PrintButton label="Print" />
         <PrintButton label="Download receipt" receipt />
-        {canCancel(b) && <ButtonLink variant="ghost" icon="mail" href={cancelHref(b)}>Contact us to cancel</ButtonLink>}
+        {canCancel(b) && <ButtonLink variant="outline" icon="mail" href={cancelHref(b)}>Contact us to cancel</ButtonLink>}
       </div>
 
       <div className="b-detail__grid">
@@ -362,14 +394,14 @@ export function BookingDetail({ bookingRef: reference }: { bookingRef: string })
           <div className="b-ref">
             <p className="t-small t-muted">Booking reference</p>
             <p className="t-ref b-ref__code">{b.ref}</p>
-            <Button variant="ghost" icon="copy" onClick={copy} aria-label={`Copy booking reference ${b.ref}`}>Copy</Button>
-            {b.supplierReference && <p className="t-small t-muted t-num">{b.kind === 'flight' ? 'Airline reference' : 'Hotel confirmation'} {b.supplierReference}</p>}
+            <Button variant="outline" icon="copy" onClick={copy} aria-label={`Copy booking reference ${b.ref}`}>Copy</Button>
+            {b.supplierReference && <p className="t-small t-muted t-num">{b.kind === 'flight' ? 'Airline reference' : 'Property confirmation'} {b.supplierReference}</p>}
           </div>
           {b.kind === 'flight' ? <FlightItinerary b={b} /> : <StayItinerary b={b} />}
 
           {b.kind === 'flight' && (
             <section className="b-sec" aria-labelledby="trv-h">
-              <h2 id="trv-h" className="t-display t-h2">Travelers</h2>
+              <h2 id="trv-h" className="t-section">Travelers</h2>
               <ul className="b-list">{b.travelers.map((p, i) => <li key={`${p.name}-${i}`}>{p.name}, {p.type}{p.lead || i === 0 ? ', lead traveler' : ''}</li>)}</ul>
             </section>
           )}
@@ -379,7 +411,7 @@ export function BookingDetail({ bookingRef: reference }: { bookingRef: string })
           <Conditions b={b} />
 
           <section className="b-sec" aria-labelledby="man-h">
-            <h2 id="man-h" className="t-display t-h2">Manage this booking</h2>
+            <h2 id="man-h" className="t-section">Manage this booking</h2>
             <Manage b={b} />
           </section>
         </div>
@@ -388,11 +420,11 @@ export function BookingDetail({ bookingRef: reference }: { bookingRef: string })
           <section className="m-summary b-paid" aria-labelledby="pay-h">
             <h2 id="pay-h" className="m-summary__title">Payment</h2>
             <div className="m-total">
-              <p className="b-paid__total t-num">Paid {money(b.amounts.total)}{b.card ? ` with ${b.card.brand} ending ${b.card.last4}` : ''} on {dateLine(b.bookedAt)}</p>
+              <p className="b-paid__total t-num">Paid {money(b.amounts.total)}{paidWord}{b.card ? `${paidWord ? ',' : ''} with ${b.card.brand} ending ${b.card.last4}` : ''} on {dateLine(b.bookedAt)}</p>
               {/* final pass: the price rule's unit line, as on the confirmation */}
               <p className="t-small t-num">{b.kind === 'stay' ? `${money(Math.round(b.amounts.total / Math.max(1, isoNights(b.search.checkin, b.search.checkout))))} per night` : `${money(perTraveler(b.amounts.total, b.pax))} per traveler`}</p>
               <p className="t-small t-muted">taxes and fees included</p>
-              {b.kind === 'stay' && b.payAtHotel && <p className="t-small t-muted t-num">Plus {b.payAtHotel.currency} {(b.payAtHotel.amount / 100).toFixed(2)} paid at the hotel</p>}
+              {b.kind === 'stay' && b.payAtHotel && <p className="t-small t-muted t-num">Plus {b.payAtHotel.currency} {(b.payAtHotel.amount / 100).toFixed(2)} paid at the property</p>}
               <button type="button" className="a-textbtn b-paid__bd" onClick={() => setBreakdown(true)}>See price breakdown</button>
             </div>
             {canceled && refundOf(b) !== null && (
@@ -429,7 +461,7 @@ function Documents({ b }: { b: FlightBooking }) {
   const loose = tickets.filter((d) => !matched.some((r) => r.ticket === d.id));
   return (
     <section className="b-sec" aria-labelledby="doc-h">
-      <h2 id="doc-h" className="t-display t-h2">Travel documents</h2>
+      <h2 id="doc-h" className="t-section">Travel documents</h2>
       {b.ticketsPending || (!matched.length && !loose.length) ? (
         <p>The airline is issuing your e-tickets. They’ll appear here and in your email once they’re ready.</p>
       ) : (
@@ -448,41 +480,48 @@ function Documents({ b }: { b: FlightBooking }) {
 /* the fare or rate conditions, as booked */
 function Conditions({ b }: { b: Booking }) {
   if (b.kind === 'flight') {
+    /* round 6 (FARES): the fare's full rules as booked: bags per leg and traveler, changes, refunds, seats */
+    if (b.rules) return (
+      <section className="b-sec b-rules" aria-labelledby="cond-h">
+        <h2 id="cond-h" className="t-section">Fare rules</h2>
+        <p className="t-muted">{airlineName(b.airline)}{b.fareName ? `, ${b.fareName} fare` : ''}, as booked.</p>
+        <FareRulesPanel rules={b.rules} slices={b.slices} booked paid={{ total: b.amounts.total, currency: b.currency, seated: b.pax.adults + b.pax.children }} />
+      </section>
+    );
     const rows: [string, string][] = ([['Changes', b.conditions?.change ?? ''], ['Refunds', b.conditions?.refund ?? '']] as [string, string][]).filter(([, v]) => v);
     return (
       <section className="b-sec" aria-labelledby="cond-h">
-        <h2 id="cond-h" className="t-display t-h2">Fare conditions</h2>
+        <h2 id="cond-h" className="t-section">Fare conditions</h2>
         <p className="t-muted">{airlineName(b.airline)}{b.fareName ? `, ${b.fareName}` : ''}. The airline’s fare rules apply.</p>
         {rows.length > 0 && <dl className="bk-cond">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        <ul className="fr-notes"><li>{REFUND_PAID}</li><li>{NO_SHOW}</li></ul>
       </section>
     );
   }
   const s = b.stay;
+  /* round 6 (FARES): the cancellation timeline and the rate's terms, as booked */
   return (
     <section className="b-sec" aria-labelledby="cond-h">
-      <h2 id="cond-h" className="t-display t-h2">Rate conditions</h2>
+      <h2 id="cond-h" className="t-section">Rate terms</h2>
       {b.planName && <p className="t-muted">{b.planName}</p>}
-      <dl className="bk-cond">
-        <div><dt>Cancellation</dt><dd className="t-num">{b.freeCancelUntil ? `Free cancellation until ${dateLine(b.freeCancelUntil)}, hotel time. After that, no refund.` : 'Non-refundable from the moment you book.'}</dd></div>
-        <div><dt>Changes</dt><dd>Date changes depend on the hotel. Contact us with your booking reference.</dd></div>
-        {b.board && <div><dt>Meals</dt><dd>{b.board}</dd></div>}
-        {(s.checkIn || s.checkOut) && <div><dt>Check-in and check-out</dt><dd className="t-num">{[s.checkIn && `Check-in from ${s.checkIn}`, s.checkOut && `check-out until ${s.checkOut}`].filter(Boolean).join(', ')}</dd></div>}
-        <div><dt>Payment</dt><dd>Paid in full when you booked{b.payAtHotel ? `, except ${b.payAtHotel.currency} ${(b.payAtHotel.amount / 100).toFixed(2)} in local taxes or fees paid at the hotel` : ''}</dd></div>
-        {s.keyCollection && <div><dt>Key collection</dt><dd>{s.keyCollection}</dd></div>}
-        {(b.conditions ?? []).map((c, i) => <div key={`${c.title}-${i}`}><dt>{c.title || 'Condition'}</dt><dd>{c.body}</dd></div>)}
-      </dl>
+      <StayTerms booked total={b.amounts.total} checkIn={s.checkIn} checkOut={s.checkOut}
+        plan={{ refundable: !!b.freeCancelUntil, freeCancelUntil: b.freeCancelUntil, cancelSteps: b.cancelSteps, payAtHotel: b.payAtHotel, conditions: b.conditions, board: b.board }} />
+      {s.keyCollection && <dl className="st-facts"><div><dt><Icon name="door" size="sm" />Key collection</dt><dd>{s.keyCollection}</dd></div></dl>}
     </section>
   );
 }
 
 /* shown only when printing "Download receipt" (booking.css, print) */
 function Receipt({ b }: { b: Booking }) {
+  /* money already paid is always US dollars, "US$" once another currency is chosen (refine-r4.md 6.6) */
+  const money = useMoney().usd;
+  const fee = useFee();
   const item = b.kind === 'flight'
     ? `${bookingTitle(b)}, ${airlineName(b.airline)}${b.fareName ? `, ${b.fareName}` : ''}, ${paxLine(b.pax)}`
     : `${b.stay.name}, ${b.roomName || 'Room'}, ${plural(isoNights(b.search.checkin, b.search.checkout), 'night', 'nights')}`;
   return (
     <section className="bk-receipt" aria-hidden="true">
-      <h2 className="t-display t-h2">Receipt</h2>
+      <h2 className="t-section">Receipt</h2>
       <dl className="bk-cond">
         <div><dt>Booking reference</dt><dd className="t-num">{b.ref}</dd></div>
         <div><dt>Booked on</dt><dd className="t-num">{dateLine(b.bookedAt)}</dd></div>
@@ -491,6 +530,7 @@ function Receipt({ b }: { b: Booking }) {
         <div><dt>{b.kind === 'flight' ? 'Fare' : 'Room'}</dt><dd className="t-num">{money(b.kind === 'flight' ? b.amounts.base : b.amounts.room)}</dd></div>
         <div><dt>Taxes and fees</dt><dd className="t-num">{money(b.amounts.tax)}</dd></div>
         <div><dt>Total paid</dt><dd className="t-num"><b>{money(b.amounts.total)}</b></dd></div>
+        {b.kind === 'flight' && b.rules && <div><dt>Fare rules</dt><dd className="t-num">{changeShort(b.rules.change, fee)}. {refundShort(b.rules.refund, fee)}.</dd></div>}
         {b.card && <div><dt>Paid with</dt><dd className="t-num">{b.card.brand} ending {b.card.last4}</dd></div>}
       </dl>
     </section>
@@ -503,6 +543,8 @@ const refundOf = (b: Booking): number | null =>
   b.kind === 'stay' && b.freeCancelUntil && b.canceledAt && b.canceledAt <= b.freeCancelUntil ? b.amounts.total : null;
 
 function CanceledBanner({ b }: { b: Booking }) {
+  /* money already paid is always US dollars, "US$" once another currency is chosen (refine-r4.md 6.6) */
+  const money = useMoney().usd;
   const r = refundOf(b);
   const card = b.card ? `your ${b.card.brand} ending ${b.card.last4}` : 'the card you paid with';
   return (
@@ -515,29 +557,44 @@ function CanceledBanner({ b }: { b: Booking }) {
 }
 
 function Manage({ b }: { b: Booking }) {
-  const contact = <ButtonLink variant="ghost" href={cancelHref(b)}>Contact us to cancel</ButtonLink>;
+  /* money already paid is always US dollars, "US$" once another currency is chosen (refine-r4.md 6.6) */
+  const money = useMoney().usd;
+  const fee = useFee();
+  const contact = <ButtonLink variant="outline" href={cancelHref(b)}>Contact us to cancel</ButtonLink>;
   if (b.status === 'canceled') return <p>This booking is canceled. If you have a question about it, <Link prefetch={false} className="a-link" href={`/contact?ref=${b.ref}`}>contact us</Link> with your booking reference.</p>;
   if (b.status === 'completed' || b.status === 'failed') return <p>For a question about this booking, call {SITE.phone} or email {SITE.email} with your booking reference.</p>;
   if (b.kind === 'flight') {
     const refund = b.conditions?.refund;
+    /* round 6 (FARES): what the fare allows, in a line, from the rules as booked */
+    const r = b.rules;
+    const low = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
     return (
       <div className="b-manage">
-        <p>To change or cancel this booking, contact us with your booking reference. What’s possible depends on the airline’s fare rules{refund ? `: refunds, ${refund.charAt(0).toLowerCase()}${refund.slice(1)}` : ''}.</p>
+        {r ? (
+          <p>To change or cancel this booking, contact us with your booking reference before the first flight. Your {b.fareName} fare: {low(changeShort(r.change, fee))}, {low(refundShort(r.refund, fee))}.{r.change.status !== 'no' ? ' A change also costs any difference in fare.' : ''}</p>
+        ) : (
+          <p>To change or cancel this booking, contact us with your booking reference. What’s possible depends on the airline’s fare rules{refund ? `: refunds, ${refund.charAt(0).toLowerCase()}${refund.slice(1)}` : ''}.</p>
+        )}
         <div>{contact}</div>
       </div>
     );
   }
   const t = todayIso();
-  if (b.freeCancelUntil && t <= b.freeCancelUntil) return (
-    <div className="b-manage"><p>Free cancellation until {dayRange(b.freeCancelUntil, null)}, hotel time. Contact us before then to cancel and you’ll get the full {money(b.amounts.total)} back.</p><div>{contact}</div></div>
+  /* round 6 (FARES): a timeline with partial refunds: the next step still open */
+  const next = (b.cancelSteps ?? []).filter((x) => t <= x.until && x.refund > 0).sort((x, y) => x.until.localeCompare(y.until))[0];
+  if (next && next.refund < b.amounts.total) return (
+    <div className="b-manage"><p>Cancel by 23:59 on {dayRange(next.until, null)}, the property’s local time, and you’ll get {next.currency === 'USD' ? money(next.refund) : `${next.currency} ${(next.refund / 100).toFixed(2)}`} back.</p><div>{contact}</div></div>
   );
-  return <p>This booking can no longer be refunded. If your plans have changed, <Link prefetch={false} className="a-link" href={cancelHref(b)}>contact us</Link> and we’ll ask the hotel what’s possible.</p>;
+  if (b.freeCancelUntil && t <= b.freeCancelUntil) return (
+    <div className="b-manage"><p>Free cancellation until {dayRange(b.freeCancelUntil, null)}, local time. Contact us before then to cancel and you’ll get the full {money(b.amounts.total)} back.</p><div>{contact}</div></div>
+  );
+  return <p>This booking can no longer be refunded. If your plans have changed, <Link prefetch={false} className="a-link" href={cancelHref(b)}>contact us</Link> and we’ll ask the property what’s possible.</p>;
 }
 
 function FlightItinerary({ b }: { b: FlightBooking }) {
   return (
     <section className="b-sec" aria-labelledby="fl-h">
-      <h2 id="fl-h" className="t-display t-h2">Your flights</h2>
+      <h2 id="fl-h" className="t-section">Your flights</h2>
       <p className="t-muted">{airlineName(b.airline)}{b.fareName ? `, ${b.fareName}` : ''}, {paxLine(b.pax)}</p>
       {b.slices.map((s, i) => (
         <div key={i} className="b-leg">
@@ -558,7 +615,7 @@ function StayItinerary({ b }: { b: StayBooking }) {
   const nights = plural(isoNights(b.search.checkin, b.search.checkout), 'night', 'nights');
   return (
     <section className="b-sec" aria-labelledby="st-h">
-      <h2 id="st-h" className="t-display t-h2">Your stay</h2>
+      <h2 id="st-h" className="t-section">Your stay</h2>
       <p className="t-muted">{[s.name, s.area, s.cityName].filter(Boolean).join(', ')}</p>
       {s.address && <p className="t-muted">{s.address}</p>}
       {b.roomName && <p className="t-muted">{b.roomName}{b.board ? `, ${b.board.toLowerCase()}` : ''}</p>}
@@ -570,7 +627,7 @@ function StayItinerary({ b }: { b: StayBooking }) {
         </div>
       </div>
       <p className="t-small t-muted">{guestsLine(b.search)}</p>
-      {(s.phone || s.email) && <p className="t-small t-muted">Hotel contact: {[s.phone, s.email].filter(Boolean).join(', ')}</p>}
+      {(s.phone || s.email) && <p className="t-small t-muted">Property contact: {[s.phone, s.email].filter(Boolean).join(', ')}</p>}
     </section>
   );
 }

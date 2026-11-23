@@ -15,13 +15,14 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
-import { RECOVERY_COOKIE, RECOVERY_TTL_S, recoveryToken, recoveryValid } from '@/server/crypto';
+import { RECOVERY_COOKIE, RECOVERY_TTL_S, recoveryToken, recoveryValid, seal, unseal } from '@/server/crypto';
 import { adminDb, userDb } from '@/server/db/supabase';
-import { appOrigin, env, need } from '@/server/env';
+import { ConfigError, appOrigin, env, need } from '@/server/env';
 import { AppError, conflict } from '@/server/errors';
 import { log } from '@/server/log';
 import type { SessionUser } from '@/server/auth';
-import type { SavedTravelerRow } from '@/server/db/types';
+import type { AccountDetailsRow, SavedTravelerRow } from '@/server/db/types';
+import type { AccountDetailsPatch, GENDERS, SEATS } from '@/server/validation';
 
 export type AccountView = { id: string; email: string; firstName: string; lastName: string; phone: string; role: string; emailPending?: string | null };
 
@@ -201,5 +202,159 @@ export async function removeTraveler(u: SessionUser, id: string): Promise<void> 
   const sb = await userDb();
   const { error } = await sb.from('saved_travelers').delete().eq('id', id).eq('user_id', u.id);
   if (error) throw new Error(`saved_travelers.delete: ${error.message}`);
+}
+
+/* ---------- the fuller profile (round 6): account_details ----------
+   One row per account. `details` (jsonb) holds the plain preferences; the identity numbers
+   (passport, Known Traveler Number, Redress) are sealed together with AES-256-GCM into
+   `sensitive_enc`, bound to the account by the AAD, and only their last few characters ever
+   leave the server. Rows go with the profile when the account is deleted (on delete cascade).
+   Writes read the row, merge the blocks sent and write back only if nobody wrote in between
+   (updated_at), so two quick saves from two tabs can't undo each other. */
+type Gender = (typeof GENDERS)[number];
+type Seat = (typeof SEATS)[number];
+type Emergency = { name: string; phone: string; relation: string };
+type Address = { line1: string; line2: string; city: string; region: string; postcode: string; country: string };
+type HomeAirport = { code: string; name: string; city: string };
+type Loyalty = { airline: string; number: string };
+type Comms = { reminders: boolean; checkin: boolean };
+type StoredDetails = {
+  bornOn?: string; gender?: Gender; genderSelf?: string; accessibility?: string;
+  emergency?: Emergency; address?: Address;
+  nationality?: string; passportCountry?: string; passportExpires?: string;
+  seat?: Seat; homeAirport?: HomeAirport; loyalty?: Loyalty[]; comms?: Comms;
+};
+type Sealed = { passport?: string; ktn?: string; redress?: string };
+
+export type AccountDetailsView = {
+  bornOn: string | null; gender: Gender | null; genderSelf: string | null; accessibility: string | null;
+  emergency: Emergency | null; address: Address | null;
+  nationality: string | null;
+  /* numberEnding: the last characters only (never more than half the number) */
+  passport: { country: string | null; expiresOn: string | null; numberEnding: string | null };
+  security: { ktnEnding: string | null; redressEnding: string | null };
+  seat: Seat | null; homeAirport: HomeAirport | null;
+  loyalty: Loyalty[];
+  comms: Comms;
+};
+export type AccountSummary = { memberSince: string | null; trips: number; saved: number };
+
+const COMMS_DEFAULT: Comms = { reminders: true, checkin: true };
+const MAX_DETAILS_CHARS = 12000; /* the column allows under 16 KB */
+const sealAad = (userId: string) => `account-details:${userId}`;
+const ending = (v?: string) => (v ? v.slice(-Math.min(4, Math.floor(v.length / 2))) : null);
+
+function storedOf(row: AccountDetailsRow | null): StoredDetails {
+  const d = row?.details;
+  return d && typeof d === 'object' && !Array.isArray(d) ? (d as StoredDetails) : {};
+}
+function sealedOf(row: AccountDetailsRow | null): Sealed {
+  if (!row?.sensitive_enc) return {};
+  try {
+    return unseal<Sealed>(row.sensitive_enc, sealAad(row.user_id));
+  } catch (e) {
+    if (e instanceof ConfigError) throw e;
+    log.warn('account_details.unseal_failed', { userId: row.user_id });
+    return {};
+  }
+}
+
+function detailsView(d: StoredDetails, s: Sealed): AccountDetailsView {
+  return {
+    bornOn: d.bornOn ?? null, gender: d.gender ?? null, genderSelf: d.gender === 'self' ? d.genderSelf ?? null : null, accessibility: d.accessibility ?? null,
+    emergency: d.emergency ?? null, address: d.address ?? null,
+    nationality: d.nationality ?? null,
+    passport: { country: d.passportCountry ?? null, expiresOn: d.passportExpires ?? null, numberEnding: ending(s.passport) },
+    security: { ktnEnding: ending(s.ktn), redressEnding: ending(s.redress) },
+    seat: d.seat ?? null, homeAirport: d.homeAirport ?? null,
+    loyalty: d.loyalty ?? [],
+    comms: { ...COMMS_DEFAULT, ...d.comms }
+  };
+}
+
+/* the blocks sent replace the saved ones; empty values are left out of the row */
+function applyDetails(d: StoredDetails, s: Sealed, p: AccountDetailsPatch): { details: StoredDetails; sealed: Sealed; sealedChanged: boolean } {
+  const next: StoredDetails = { ...d };
+  const sealed: Sealed = { ...s };
+  let sealedChanged = false;
+  const put = <K extends keyof StoredDetails>(k: K, v: StoredDetails[K] | '' | null | undefined) => {
+    if (v === undefined || v === null || v === '') delete next[k]; else next[k] = v;
+  };
+  const secret = (k: keyof Sealed, v: string | null | undefined) => {
+    if (v === undefined) return;
+    sealedChanged = true;
+    if (v === null) delete sealed[k]; else sealed[k] = v;
+  };
+  if (p.basic) {
+    put('bornOn', p.basic.bornOn);
+    put('gender', p.basic.gender);
+    put('genderSelf', p.basic.gender === 'self' ? p.basic.genderSelf : '');
+    put('accessibility', p.basic.accessibility);
+  }
+  if (p.emergency !== undefined) put('emergency', p.emergency);
+  if (p.address !== undefined) put('address', p.address);
+  if (p.documents) {
+    put('nationality', p.documents.nationality);
+    put('passportCountry', p.documents.passportCountry);
+    put('passportExpires', p.documents.passportExpires);
+    secret('passport', p.documents.passportNumber);
+  }
+  if (p.security) { secret('ktn', p.security.ktn); secret('redress', p.security.redress); }
+  if (p.flight) { put('seat', p.flight.seat); put('homeAirport', p.flight.homeAirport); }
+  if (p.loyalty !== undefined) {
+    const seen = new Set<string>();
+    const list = p.loyalty.filter((l) => { const k = `${l.airline.toLowerCase()}|${l.number}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    put('loyalty', list.length ? list : null);
+  }
+  if (p.comms) put('comms', p.comms);
+  return { details: next, sealed, sealedChanged };
+}
+
+export async function getAccountDetails(u: SessionUser): Promise<{ details: AccountDetailsView; summary: AccountSummary }> {
+  const sb = await userDb();
+  const [row, profile, trips, saved] = await Promise.all([
+    sb.from('account_details').select('*').eq('user_id', u.id).maybeSingle(),
+    sb.from('profiles').select('created_at').eq('id', u.id).maybeSingle(),
+    sb.from('bookings').select('id', { count: 'exact', head: true }).eq('user_id', u.id).eq('status', 'confirmed'),
+    sb.from('saved_items').select('id', { count: 'exact', head: true }).eq('user_id', u.id)
+  ]);
+  if (row.error) throw new Error(`account_details.read: ${row.error.message}`);
+  /* the counts are a courtesy: a failure shows 0 rather than failing the page */
+  if (trips.error || saved.error) log.warn('account.summary_counts', { trips: trips.error?.message, saved: saved.error?.message });
+  return {
+    details: detailsView(storedOf(row.data), sealedOf(row.data)),
+    summary: { memberSince: profile.data?.created_at ?? null, trips: trips.count ?? 0, saved: saved.count ?? 0 }
+  };
+}
+
+/* round 7: the whole passport number saved in an account, for checkout only (server/bookings/checkout.ts puts it
+   into the airline booking when the travelers form chose "the passport saved in your account"). It is never
+   sent to the browser; the form only ever shows its last characters. */
+export async function accountPassportNumber(userId: string): Promise<string | null> {
+  const { data, error } = await adminDb().from('account_details').select('*').eq('user_id', userId).maybeSingle();
+  if (error) throw new Error(`account_details.read: ${error.message}`);
+  return sealedOf(data).passport ?? null;
+}
+
+export async function updateAccountDetails(u: SessionUser, patch: AccountDetailsPatch): Promise<AccountDetailsView> {
+  const sb = await userDb();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: row, error } = await sb.from('account_details').select('*').eq('user_id', u.id).maybeSingle();
+    if (error) throw new Error(`account_details.read: ${error.message}`);
+    const { details, sealed, sealedChanged } = applyDetails(storedOf(row), sealedOf(row), patch);
+    if (JSON.stringify(details).length > MAX_DETAILS_CHARS) throw new AppError('too_large', 413);
+    const enc = Object.keys(sealed).length ? seal(sealed, sealAad(u.id)) : null;
+    if (!row) {
+      const { error: e } = await sb.from('account_details').insert({ user_id: u.id, details, sensitive_enc: enc });
+      if (!e) return detailsView(details, sealed);
+      if (e.code !== '23505') throw new Error(`account_details.insert: ${e.message}`);
+      continue; /* another save made the row first: merge onto it */
+    }
+    const change = sealedChanged ? { details, sensitive_enc: enc } : { details };
+    const { data, error: e } = await sb.from('account_details').update(change).eq('user_id', u.id).eq('updated_at', row.updated_at).select('user_id');
+    if (e) throw new Error(`account_details.update: ${e.message}`);
+    if (data?.length) return detailsView(details, sealed);
+  }
+  throw conflict('busy');
 }
 

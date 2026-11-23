@@ -48,7 +48,7 @@ function toOffer(o: MF.Offer, s: FlightSearch, searchId: string): Offer {
     const seatBase = o.perSeat + MF.fareStep(o, tier) - o.taxPerSeat;
     const infantEach = Math.round(((o.perSeat - o.taxPerSeat) * 0.1) / 10) * 10;
     return {
-      id: tier, offerId: `${o.id}.${tier}`, name: f.name, included: f.included, fee: f.fee, notIncluded: f.notIncluded, rows: f.rows,
+      id: tier, offerId: `${o.id}.${tier}`, name: f.name, included: f.included, fee: f.fee, notIncluded: f.notIncluded, rows: f.rows, rules: MF.fareRulesFor(o, f),
       has: hasOf(f), base: total - a.tax, tax: a.tax, total, step: f.step,
       perType: seatsN ? { adult: seatBase, child: seatBase, infant: infantEach } : undefined
     };

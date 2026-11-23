@@ -21,7 +21,9 @@ export default function SupplyNote({ kind }: { kind: keyof typeof WHAT }) {
   return (
     <p className="a-supplynote">
       <Icon name="info" size="sm" />
-      <span><strong>{mode}:</strong> {WHAT[kind]}. Nothing you book here is real or charged.</span>
+      <span className="a-supplynote__long"><strong>{mode}:</strong> {WHAT[kind]}. Nothing you book here is real or charged.</span>
+      {/* FIX1: one line on phones, so the first result comes up sooner */}
+      <span className="a-supplynote__short" aria-hidden="true"><strong>{mode}:</strong> sample {kind === 'flights' ? 'flights' : 'stays'}, nothing real is booked or charged.</span>
     </p>
   );
 }

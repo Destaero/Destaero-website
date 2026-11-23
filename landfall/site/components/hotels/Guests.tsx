@@ -23,6 +23,8 @@ import { fromMinor } from '@/lib/travel/money';
 import PriceTable, { stayLabel, type PriceRow } from '@/components/booking/PriceTable';
 import Dialog from '@/components/ui/Dialog';
 import Steps from '@/components/booking/Steps';
+import NotCharged from '@/components/booking/NotCharged';
+import { StayTerms } from '@/components/booking/StayTerms';
 import { dayMonth, dayRange } from '@/lib/format';
 import { MQ_DESKTOP, useMedia } from '@/lib/client';
 import { getDraft, setDraft, useStore } from '@/lib/store';
@@ -32,7 +34,9 @@ import Photo from '@/components/ui/Photo';
 import PriceBar from '@/components/ui/PriceBar';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, ErrorSummary, SelectField, TextArea, TextField } from '@/components/ui/Field';
-import { cityName, dollars0, nightsWord, leadIndex } from './parts';
+import PhoneField from '@/components/ui/PhoneField';
+import { cityName, hostWord, nightsWord, leadIndex } from './parts';
+import { Money, useMoney } from '@/components/chrome/Currency';
 
 type V = { given: string; family: string; email: string; phone: string; requests: string };
 type E = Partial<Record<keyof V, string>>;
@@ -45,8 +49,8 @@ function check(v: V): E {
   if (!v.given.trim()) e.given = 'Enter the guest’s given names.';
   if (!v.family.trim()) e.family = 'Enter the guest’s family name.';
   if (!EMAIL.test(v.email.trim())) e.email = 'Enter an email address like name@example.com.';
-  if (!v.phone.trim()) e.phone = 'Enter a phone number. The hotel uses it if they need to reach you.';
-  else if (!/^\+[1-9]\d{6,14}$/.test(phoneOf(v.phone))) e.phone = 'Enter the phone number with its country code, starting with +, for example +1 415 555 0100.';
+  if (!v.phone.trim()) e.phone = 'Enter a phone number. The property uses it if they need to reach you.';
+  else if (!/^\+[1-9]\d{6,14}$/.test(phoneOf(v.phone))) e.phone = 'Check the phone number and the country code.';
   if (v.requests.length > 500) e.requests = 'Keep special requests under 500 characters.';
   return e;
 }
@@ -62,6 +66,7 @@ function splitRequests(raw: string): { arrival: string; rest: string } {
 export default function Guests({ hotel: h, room: r, search, plan }: { hotel: Hotel; room: Room; search: StaySearch; plan: PlanId }) {
   const router = useRouter();
   const desktop = useMedia(MQ_DESKTOP, true);
+  const m = useMoney();
   const store = useStore();
   const session = useSession();
   const user = session.user;
@@ -71,8 +76,9 @@ export default function Guests({ hotel: h, room: r, search, plan }: { hotel: Hot
   const rooms = Math.max(1, search.rooms);
   const nights = Math.max(1, nightsOf(search));
   /* the rate covers every room and night: one line that adds up to the total */
-  const rows: PriceRow[] = [{ label: stayLabel(nights, Math.round(t.total / rooms / nights), rooms, 'Room'), amount: t.total }];
-  const atHotel = rp.payAtHotel ? `Plus ${fromMinor(rp.payAtHotel.amount, rp.payAtHotel.currency)} ${rp.payAtHotel.currency} paid at the hotel` : null;
+  const rows: PriceRow[] = [{ label: stayLabel(nights, Math.round(t.total / rooms / nights), rooms, 'Room', (c) => m.show(c, c % 100 === 0)), amount: t.total }];
+  const atHotel = rp.payAtHotel ? `Plus ${fromMinor(rp.payAtHotel.amount, rp.payAtHotel.currency)} ${rp.payAtHotel.currency} paid at the property` : null;
+  const host = hostWord(h);
   const [others, setOthers] = useState<{ given: string; family: string }[]>(() => Array.from({ length: rooms - 1 }, () => ({ given: '', family: '' })));
   const [arrival, setArrival] = useState('');
   const [forOther, setForOther] = useState(false);
@@ -129,8 +135,8 @@ export default function Guests({ hotel: h, room: r, search, plan }: { hotel: Hot
         <div className="h-guests__main">
           <Link prefetch={false} className="a-textbtn h-detail__back" href={backHref}><Icon name="arrow-l" />Back to rooms</Link>
           <Steps current={1} steps={[{ label: 'Choose your room', href: `${backHref}#rooms` }, { label: 'Guests' }, { label: 'Pay' }]} />
-          <h1 className="t-display t-h1">Who’s checking in?</h1>
-          <p className="t-lead h-guests__intro">Add the guest who will check in. The hotel may ask to see ID with this name on it.</p>
+          <h1 className="t-page">Who’s checking in?</h1>
+          <p className="t-lead h-guests__intro">Add the guest who will check in. The {host} may ask to see ID with this name on it.</p>
           {n > 0 && <ErrorSummary title={`Check ${n} ${n === 1 ? 'detail' : 'details'} before you continue`} errors={list} version={version} />}
           <form ref={form} className="h-guests__form" onSubmit={submit} noValidate>
             <div className="bk-forother">
@@ -142,15 +148,15 @@ export default function Guests({ hotel: h, room: r, search, plan }: { hotel: Hot
             </div>
             <fieldset className="m-card -pad h-guests__card">
               <legend className="h-guests__legend">{rooms > 1 ? `Room 1, ${r.name}` : r.name}</legend>
-              <p className="t-small t-muted bk-guestnote">{forOther ? 'The guest who checks in. We’ll send the confirmation to you, at the email below.' : 'Lead guest, the name the hotel checks against ID.'}</p>
+              <p className="t-small t-muted bk-guestnote">{forOther ? 'The guest who checks in. We’ll send the confirmation to you, at the email below.' : `Lead guest, the name the ${host} checks against ID.`}</p>
               <div className="m-field__row -two">
                 <TextField id="g-given" label="Given names" autoComplete="given-name" value={v.given} onChange={set('given')} error={errors.given} />
                 <TextField id="g-family" label="Family name" autoComplete="family-name" value={v.family} onChange={set('family')} error={errors.family} />
               </div>
               <TextField id="g-email" label="Email" type="email" autoComplete="email" inputMode="email" value={v.email} onChange={set('email')} error={errors.email}
                 hint={forOther ? 'Your email. We’ll send the confirmation and any changes here.' : 'We’ll send the confirmation and any changes to this booking here.'} />
-              <TextField id="g-phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" value={v.phone} onChange={set('phone')} error={errors.phone}
-                hint="Include the country code, for example +1." />
+              <PhoneField id="g-phone" label="Phone" autoComplete="tel" value={v.phone} onChange={(phone) => set('phone')({ target: { value: phone } })} error={errors.phone}
+                hint={`The ${host} uses it if they need to reach you.`} />
             </fieldset>
             {others.map((g, i) => (
               <fieldset className="m-card -pad h-guests__card" key={i}>
@@ -164,15 +170,18 @@ export default function Guests({ hotel: h, room: r, search, plan }: { hotel: Hot
             ))}
             <div className="m-card -pad h-guests__card">
               <SelectField id="g-arrival" label="Estimated arrival time" optional value={arrival} onChange={(e) => setArrival(e.target.value)}
-                hint={`${h.checkIn ? `Check-in from ${h.checkIn}. ` : ''}The hotel uses this to have your room ready.`}>
+                hint={`${h.checkIn ? `Check-in from ${h.checkIn}. ` : ''}The ${host} uses this to have your room ready.`}>
                 <option value="">I don’t know yet</option>
                 {SLOTS.map((x) => <option key={x} value={x}>{x}</option>)}
               </SelectField>
               <TextArea id="g-requests" label="Special requests" optional rows={4} maxLength={600} value={v.requests} onChange={set('requests')} error={errors.requests}
                 placeholder="For example, a quiet room or a late arrival"
-                hint="Requests depend on availability. We pass them to the hotel; they aren’t guaranteed." />
+                hint={`Requests depend on availability. We pass them to the ${host}; they aren’t guaranteed.`} />
             </div>
-            <Button type="submit" large arrow disabled={busy} className="h-guests__go">Continue to payment</Button>
+            <div className="bk-go h-guests__go">
+              <Button type="submit" large arrow disabled={busy}>Continue to payment</Button>
+              <NotCharged />
+            </div>
           </form>
         </div>
 
@@ -192,28 +201,30 @@ export default function Guests({ hotel: h, room: r, search, plan }: { hotel: Hot
               ? <p className="h-card__free"><Icon name="tick" />Free cancellation until {dayMonth(freeCancelUntil(search, rp))}</p>
               : !/non-refundable/i.test(rp.name) && <p className="t-small t-muted">Non-refundable</p>}
             <div className="m-total bk-sumtable">
-              <PriceTable caption="Price details" rows={rows} total={t.total} taxes={t.tax} note={atHotel ?? undefined} />
+              <PriceTable caption="Price details" rows={rows} total={t.total} taxes={t.tax} note={atHotel ?? undefined} fmt={m.show} />
+              {!m.isUsd && <p className="c-pay">You pay {m.usd(t.total)}</p>}
               <button type="button" className="a-textbtn h-guests__bd" onClick={() => setBreakdown(true)}>See price breakdown</button>
-              {rp.conditions?.length ? <button type="button" className="a-textbtn h-guests__bd" onClick={() => setTerms(true)}>Rate terms</button> : null}
+              {/* round 6 (FARES): the rate's terms are always one tap away (cancellation timeline, check-in, payment) */}
+              <button type="button" className="a-textbtn h-guests__bd" aria-haspopup="dialog" onClick={() => setTerms(true)}>Rate terms</button>
             </div>
           </div>
         </aside>
       </div>
 
       {!desktop && (
-        <PriceBar total={`${dollars0(t.total)} total`} sub={`${dollars0(t.nightly)} per night, ${nightsWord(search)}`} note="taxes and fees included" onTotal={() => setBreakdown(true)}
+        <PriceBar total={<><Money cents={t.total} whole /> total</>} totalLabel={`${m.label(t.total, true)} total, see price breakdown`} sub={`${m.show(t.nightly, true)} per night, ${nightsWord(search)}`} note="taxes and fees included" onTotal={() => setBreakdown(true)}
+          pay={m.isUsd ? undefined : `You pay ${m.usd(t.total)}`}
           action={<Button onClick={() => submit()} disabled={busy}>Continue</Button>} />
       )}
       <Dialog open={breakdown} onClose={() => setBreakdown(false)} title="Price breakdown" sheet closeLabel="Close">
         <div className="bk-sumtable">
-          <PriceTable caption="Price details" rows={rows} total={t.total} taxes={t.tax}
-            note={atHotel ?? 'Tourist tax, if the city charges one, is paid at the hotel.'} />
+          <PriceTable caption="Price details" rows={rows} total={t.total} taxes={t.tax} fmt={m.show}
+            note={atHotel ?? 'Tourist tax, if the city charges one, is paid at the property.'} />
         </div>
       </Dialog>
       <Dialog open={terms} onClose={() => setTerms(false)} title="Rate terms" sheet closeLabel="Close">
-        <dl className="h-rules">
-          {(rp.conditions ?? []).map((c, i) => <div key={`${c.title}-${i}`}><dt><Icon name="info" />{c.title || 'Terms'}</dt><dd>{c.body}</dd></div>)}
-        </dl>
+        <p className="t-small t-muted">{r.name}{rp.name ? `, ${rp.name}` : ''}</p>
+        <StayTerms plan={{ ...rp, freeCancelUntil: rp.refundable ? freeCancelUntil(search, rp) : null }} total={t.total} checkIn={h.checkIn} checkOut={h.checkOut} host={host} />
       </Dialog>
     </div>
   );

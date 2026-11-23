@@ -28,12 +28,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { airlineName, cityOf, offerTotals, registerDict, searchQuery, travelers, type Dict, type Fare, type FareId, type FlightSearch, type Layover, type Offer, type Slice } from '@/lib/travel/flights';
 import { api } from '@/lib/api';
-import { addIsoDays, clock, dayShort, dollars, duration, money } from '@/lib/format';
+import { addIsoDays, clock, dayShort, duration } from '@/lib/format';
+import { CurrencyNote, useMoney, type MoneyApi } from '@/components/chrome/Currency';
 import { cardSpoken, flightMeta, routeTitle, stopsLower, travelersWord } from '@/lib/text';
 import { MQ_DESKTOP, requestSearch, useMedia } from '@/lib/client';
 import { destinationPhoto } from '@/lib/data/destinations';
 import { SITE } from '@/lib/site';
 import Icon from '@/components/ui/Icon';
+import Select from '@/components/ui/Select';
 import SupplyNote from '@/components/ui/SupplyNote';
 import FlightPath from '@/components/ui/FlightPath';
 import Price from '@/components/ui/Price';
@@ -44,6 +46,8 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import type { IconName } from '@/components/chrome/Sprite';
 import { AirlineTile, Breakdown, Timeline, cellKind, fareHas, flightBreakdown, type Need } from './parts';
 import { detailsUrl, perTraveler } from './trip';
+import { FareChips, FareRulesDialog } from './FareRules';
+import { SaveFlight } from '@/components/ui/SaveButton';
 
 /* ---------- sorts ---------- */
 type Sort = 'best' | 'cheapest' | 'fastest' | 'dep-early' | 'dep-late' | 'arr-early' | 'lay-short';
@@ -172,6 +176,7 @@ export type DateCell = { date: string; lowest: number | null };
 
 export default function Results({ search, init, dates, today }: { search: FlightSearch; init: ResultsInit; dates: DateCell[]; today: string }) {
   const router = useRouter();
+  const m = useMoney();
   const desktop = useMedia(MQ_DESKTOP, true);
   const q = searchQuery(search);
   const first = useMemo(() => fromUrl(init), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -273,7 +278,7 @@ export default function Results({ search, init, dates, today }: { search: Flight
   const groups = (only?: Group[]) => ok && (
     <FilterGroups bases={bases} f={f} setFilter={setFilter} search={search} idBase={sheet ? `sheet-${sheet}` : 'col'} only={only} />
   );
-  const chips = appliedChips(f, search, setFilter);
+  const chips = appliedChips(f, search, setFilter, m);
   const tags = new Map<string, string[]>();
   if (filtered.length > 1) {
     const add = (r: Row | undefined, t: string) => { if (r) tags.set(r.offer.id, [...(tags.get(r.offer.id) ?? []), t]); };
@@ -284,8 +289,9 @@ export default function Results({ search, init, dates, today }: { search: Flight
     <div className="f-results l-container">
       <header className="f-results__head -r3">
         <div className="f-results__title">
-          <h1 className="t-display t-h1">{routeTitle(search.from, search.to)}</h1>
+          <h1 className="t-page">{routeTitle(search.from, search.to)}</h1>
           <p className="t-body t-muted t-num">{meta}</p>
+          <CurrencyNote />
           <SupplyNote kind="flights" />
         </div>
       </header>
@@ -320,7 +326,7 @@ export default function Results({ search, init, dates, today }: { search: Flight
 
       {state.status === 'ok' && total === 0 && (
         <Panel photo={photo} title="No flights on these dates" body={`We couldn’t find flights from ${from} to ${to} on ${dayShort(search.depart)}. Try a day or two either side.`}
-          actions={<><Button onClick={() => requestSearch('flights', 'dates')}>Change dates</Button><Button variant="ghost" onClick={nearby}>Search nearby dates</Button></>} />
+          actions={<><Button onClick={() => requestSearch('flights', 'dates')}>Change dates</Button><Button variant="outline" onClick={nearby}>Search nearby dates</Button></>} />
       )}
 
       {ok && (
@@ -339,20 +345,18 @@ export default function Results({ search, init, dates, today }: { search: Flight
                   return (
                     <button key={t.id} type="button" className={`f-sorttab${sort === t.id ? ' is-on' : ''}`} aria-pressed={sort === t.id} onClick={() => setSort(t.id)}>
                       <span className="f-sorttab__name">{t.label}</span>
-                      <span className="f-sorttab__sub t-num">{r ? <>{dollars(r.total)} total<span className="f-sorttab__sep">, </span><span className="f-sorttab__dur">{duration(r.longest)}</span></> : 'No flights'}</span>
+                      <span className="f-sorttab__sub t-num">{r ? <><span style={{ whiteSpace: 'nowrap' }}>{m.show(r.total, true)}</span> total<span className="f-sorttab__sep">, </span><span className="f-sorttab__dur">{duration(r.travel)}<span className="sr-only">{r.offer.slices.length > 1 ? ' flying time, all flights' : ' flying time'}</span></span></> : 'No flights'}</span>
                     </button>
                   );
                 })}
               </div>
               {desktop && (
                 <div className="f-sort f-moresort">
-                  <label htmlFor="f-moresort" className="sr-only">More sorts</label>
                   <span className="f-sort__ctl">
-                    <select id="f-moresort" value={MORE.some((m) => m.id === sort) ? sort : ''} onChange={(e) => e.target.value && setSort(e.target.value as Sort)}>
+                    <Select id="f-moresort" variant="compact" aria-label="More sorts" value={MORE.some((m) => m.id === sort) ? sort : ''} onChange={(e) => e.target.value && setSort(e.target.value as Sort)}>
                       <option value="" disabled>More sorts</option>
                       {MORE.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                    </select>
-                    <Icon name="chev-d" size="sm" />
+                    </Select>
                   </span>
                 </div>
               )}
@@ -384,25 +388,26 @@ export default function Results({ search, init, dates, today }: { search: Flight
               {sort === 'best' && (
                 <span className="f-tip">
                   <button type="button" className="f-tip__btn" aria-describedby="f-tip-best" aria-label="What Best means"><Icon name="info" size="sm" /></button>
-                  <span className="f-tip__text t-small" role="tooltip" id="f-tip-best">Best is a mix of price, duration and stops</span>
+                  <span className="f-tip__text t-small" role="tooltip" id="f-tip-best">Best is a mix of price, duration and stops. The times on Best, Cheapest and Fastest add up every flight in the trip.</span>
                 </span>
               )}
             </div>
 
             {filtered.length === 0 ? (
               <div className="m-card -pad f-empty" role="status">
-                <h2 className="t-h3">No flights match your filters</h2>
+                <Icon name="plane-duo" className="f-empty__icon" />
+                <h2 className="t-section">No flights match your filters</h2>
                 <p className="t-body t-muted">{total} flights match your search without them. Try removing one.</p>
                 <Button onClick={clearAll}>Clear filters</Button>
               </div>
             ) : (
               <ol className="f-list">
-                {visible.map((r, i) => <li key={r.offer.id} data-row={i}><FlightCard row={r} n={n} tags={tags.get(r.offer.id) ?? []} onBreakdown={() => setBd(r)} /></li>)}
+                {visible.map((r, i) => <li key={r.offer.id} data-row={i}><FlightCard row={r} n={n} tags={tags.get(r.offer.id) ?? []} onBreakdown={() => setBd(r)} search={search} /></li>)}
               </ol>
             )}
             {filtered.length > shown && (
               <div className="f-more">
-                <Button variant="ghost" onClick={showMore}>{filtered.length - shown < PAGE ? `Show the last ${filtered.length - shown} flights` : 'Show 20 more flights'}</Button>
+                <Button variant="outline" onClick={showMore}>{filtered.length - shown < PAGE ? `Show the last ${filtered.length - shown} flights` : 'Show 20 more flights'}</Button>
               </div>
             )}
             {filtered.length > 0 && filtered.length <= shown && shown > PAGE && <p className="f-more__end t-small t-muted">That’s all {filtered.length} flights.</p>}
@@ -414,7 +419,7 @@ export default function Results({ search, init, dates, today }: { search: Flight
       {!desktop && ok && (
         <>
           <Dialog open={sheet === 'filters'} onClose={() => setSheet(null)} title="Filters" sheet closeLabel="Close filters"
-            footer={<><Button variant="ghost" onClick={clearAll}>Clear all</Button><Button onClick={() => setSheet(null)} disabled={!filtered.length}>{showLabel}</Button></>}>
+            footer={<><Button variant="outline" onClick={clearAll}>Clear all</Button><Button onClick={() => setSheet(null)} disabled={!filtered.length}>{showLabel}</Button></>}>
             {groups()}
           </Dialog>
           <Dialog open={sheet === 'stops'} onClose={() => setSheet(null)} title="Stops" sheet closeLabel="Close stops"
@@ -440,7 +445,7 @@ export default function Results({ search, init, dates, today }: { search: Flight
         </>
       )}
 
-      {bd && <Breakdown open={!!bd} onClose={() => setBd(null)} data={flightBreakdown(offerTotals(bd.offer, bd.fare), search, `${money(perTraveler(bd.total, search))} per traveler, ${bd.fareName} fare`)} />}
+      {bd && <Breakdown open={!!bd} onClose={() => setBd(null)} data={flightBreakdown(offerTotals(bd.offer, bd.fare), search, `${m.show(perTraveler(bd.total, search))} per traveler, ${bd.fareName} fare`)} />}
 
       <Dialog open={expired} onClose={() => {}} dismissable={false} title="These prices have expired"
         footer={<Button onClick={() => setAttempt((a) => a + 1)}>Search again</Button>}>
@@ -453,6 +458,7 @@ export default function Results({ search, init, dates, today }: { search: Flight
 /* ---------- the date and price strip ---------- */
 function DateStrip({ search, dates, today }: { search: FlightSearch; dates: DateCell[]; today: string }) {
   /* prices per date only when known; without them each cell is a plain date link */
+  const m = useMoney();
   if (!dates.some((d) => d.lowest !== null)) return <DateLinks search={search} dates={dates} today={today} />;
   const prices =dates.filter((d) => d.date >= today).map((d) => d.lowest).filter((x): x is number => x !== null && x > 0);
   const low = prices.length ? Math.min(...prices) : null;
@@ -477,7 +483,7 @@ function DateStrip({ search, dates, today }: { search: FlightSearch; dates: Date
           const body = (
             <>
               <span className="f-dates__day t-num">{dayShort(d.date)}</span>
-              <span className="f-dates__price t-num">{d.lowest ? dollars(d.lowest) : 'No flights'}</span>
+              <span className="f-dates__price t-num">{d.lowest ? m.show(d.lowest, true) : 'No flights'}</span>
               {isLow && <span className="f-dates__low">Lowest</span>}
             </>
           );
@@ -486,7 +492,7 @@ function DateStrip({ search, dates, today }: { search: FlightSearch; dates: Date
               {past || !d.lowest
                 ? <span className="f-dates__cell is-off">{body}</span>
                 : <Link className={`f-dates__cell${cur ? ' is-on' : ''}`} href={href(offset)} scroll={false} aria-current={cur ? 'date' : undefined}
-                  aria-label={`${dayShort(d.date)}, from ${dollars(d.lowest)}${spoken}${isLow ? ', lowest' : ''}${cur ? ', your date' : ''}`}>{body}</Link>}
+                  aria-label={`${dayShort(d.date)}, from ${m.label(d.lowest, true)}${spoken}${isLow ? ', lowest' : ''}${cur ? ', your date' : ''}`}>{body}</Link>}
             </li>
           );
         })}
@@ -512,7 +518,8 @@ function DateLinks({ search, dates, today }: { search: FlightSearch; dates: Date
         {dates.map((d, i) => {
           const offset = i - Math.floor(dates.length / 2);
           const cur = d.date === search.depart;
-          const body = <span className="f-dates__day t-num">{dayShort(d.date)}</span>;
+          /* FIX1: the day searched is marked in words, not only by its fill */
+          const body = <><span className="f-dates__day t-num">{dayShort(d.date)}</span>{cur && <span className="f-dates__low" aria-hidden="true">Your date</span>}</>;
           return (
             <li key={d.date}>
               {d.date < today
@@ -531,7 +538,7 @@ function DateLinks({ search, dates, today }: { search: FlightSearch; dates: Date
 }
 
 /* ---------- applied chips ---------- */
-function appliedChips(f: Filters, search: FlightSearch, set: (p: Partial<Filters>) => void): { key: string; label: string; remove: () => void }[] {
+function appliedChips(f: Filters, search: FlightSearch, set: (p: Partial<Filters>) => void, m: MoneyApi): { key: string; label: string; remove: () => void }[] {
   const out: { key: string; label: string; remove: () => void }[] = [];
   if (f.stops !== 9) out.push({ key: 'stops', label: STOPS.find((s) => s.id === f.stops)!.chip, remove: () => set({ stops: 9 }) });
   f.needs.forEach((nd) => out.push({ key: `n-${nd}`, label: NEED_LABEL(nd), remove: () => set({ needs: f.needs.filter((x) => x !== nd) }) }));
@@ -541,7 +548,7 @@ function appliedChips(f: Filters, search: FlightSearch, set: (p: Partial<Filters
   if (f.dur !== null) out.push({ key: 'dur', label: `Flight up to ${duration(f.dur)}`, remove: () => set({ dur: null }) });
   if (f.lay !== null) out.push({ key: 'lay', label: `Layover up to ${duration(f.lay)}`, remove: () => set({ lay: null }) });
   f.lap.forEach((c) => out.push({ key: `l-${c}`, label: `Via ${cityOf(c)}`, remove: () => set({ lap: f.lap.filter((x) => x !== c) }) }));
-  if (f.price !== null) out.push({ key: 'price', label: `Up to ${dollars(f.price)}`, remove: () => set({ price: null }) });
+  if (f.price !== null) out.push({ key: 'price', label: `Up to ${m.label(f.price, true)}`, remove: () => set({ price: null }) });
   return out;
 }
 
@@ -569,20 +576,23 @@ function LegRow({ slice, owner }: { slice: Slice; owner: string }) {
   );
 }
 
-function FlightCard({ row, n, tags, onBreakdown }: { row: Row; n: number; tags: string[]; onBreakdown: () => void }) {
+function FlightCard({ row, n, tags, onBreakdown, search }: { row: Row; n: number; tags: string[]; onBreakdown: () => void; search: FlightSearch }) {
   const [open, setOpen] = useState(false);
+  const [rules, setRules] = useState(false);
   const o = row.offer;
   const air = airlineName(o.owner);
+  const m = useMoney();
   const perC = perTraveler(row.total, o.passengers);
-  const per = money(perC);
-  const spoken = `${cardSpoken(o.owner, o.slices, money(row.total), n).replace(/\.$/, '')}, ${per} per traveler, taxes and fees included.`;
+  const per = m.show(perC);
+  const spoken = `${cardSpoken(o.owner, o.slices, m.label(row.total), n).replace(/\.$/, '')}, ${m.label(perC)} per traveler, taxes and fees included.`;
   const operated = o.slices.flatMap((s) => s.segments).find((s) => s.operatedBy)?.operatedBy;
   const r = row.fareObj.rows;
   const changes = cellKind(r?.changes);
-  const inc: { icon: IconName; word: string; on: boolean }[] = [
-    { icon: 'bag', word: 'Cabin bag', on: fareHas(row.fareObj, 'cabin') },
-    { icon: 'suitcase', word: 'Checked bag', on: fareHas(row.fareObj, 'checked') },
-    { icon: 'change', word: changes === 'fee' ? 'Changes for a fee' : 'Changes', on: changes !== 'no' }
+  /* FIX1: what a fare leaves out is said in words ("No checked bag") with a minus mark, never struck through */
+  const inc: { icon: IconName; word: string; off: string; on: boolean }[] = [
+    { icon: 'bag', word: 'Cabin bag', off: 'No cabin bag', on: fareHas(row.fareObj, 'cabin') },
+    { icon: 'suitcase', word: 'Checked bag', off: 'No checked bag', on: fareHas(row.fareObj, 'checked') },
+    { icon: 'change', word: changes === 'fee' ? 'Changes for a fee' : 'Changes', off: 'No changes', on: changes !== 'no' }
   ];
   const id = `f-more-${o.id}`;
   return (
@@ -591,13 +601,22 @@ function FlightCard({ row, n, tags, onBreakdown }: { row: Row; n: number; tags: 
         <div className="f-card__top">
           <p className="f-card__air">{air}{operated && <span className="t-muted">, operated by {airlineName(operated)}</span>}</p>
           {tags.length > 0 && <p className="f-card__tags">{tags.map((t) => <span key={t} className={`f-tag -${t.toLowerCase()}`}>{t}</span>)}</p>}
+          <SaveFlight search={search} offer={o} total={row.total} />
         </div>
         <div className="f-card__legs">{o.slices.map((s, i) => <LegRow slice={s} owner={o.owner} key={i} />)}</div>
-        <ul className="f-card__inc" aria-label="In this fare">
-          {inc.map((x) => (
-            <li key={x.word} className={x.on ? '' : '-no'}><Icon name={x.icon} size="sm" />{x.on ? x.word : <s>{x.word}</s>}{!x.on && <span className="sr-only"> not included</span>}</li>
-          ))}
-        </ul>
+        {/* round 6 (FARES): bags with their weights, the change fee and the refund rule, the full rules one tap away */}
+        {row.fareObj.rules ? (
+          <div className="f-card__fareline">
+            <FareChips rules={row.fareObj.rules} label={`In the ${row.fareName} fare`} />
+            <button type="button" className="a-textbtn f-card__rules" aria-haspopup="dialog" onClick={() => setRules(true)} aria-label={`Fare rules, ${row.fareName} fare, ${air}`}>Fare rules</button>
+          </div>
+        ) : (
+          <ul className="f-card__inc" aria-label="In this fare">
+            {inc.map((x) => (
+              <li key={x.word} className={x.on ? '' : '-no'}><Icon name={x.on ? x.icon : 'minus'} size="sm" />{x.on ? x.word : x.off}</li>
+            ))}
+          </ul>
+        )}
         {o.warnings.length > 0 && (
           <ul className="f-row__warn">
             {o.warnings.map((w) => <li key={w} className="t-small"><Icon name="info" size="sm" />{w}</li>)}
@@ -605,9 +624,9 @@ function FlightCard({ row, n, tags, onBreakdown }: { row: Row; n: number; tags: 
         )}
       </div>
       <div className="f-card__price">
-        <Price total={row.total} unit={`${per} per traveler`} onBreakdown={onBreakdown} breakdownLabel={`${money(row.total)} total for ${travelersWord(n)}. See price breakdown`} />
+        <Price total={row.total} unit={`${per} per traveler`} onBreakdown={onBreakdown} breakdownLabel={`${m.label(row.total)} total for ${travelersWord(n)}. See price breakdown`} />
         <p className="f-card__fare t-muted">From {row.fareName} fare</p>
-        <ButtonLink href={detailsUrl(o.id, row.fare)} className="f-card__select" aria-label={`View fares, ${air}, ${money(row.total)} total`}>View fares</ButtonLink>
+        <ButtonLink href={detailsUrl(o.id, row.fare)} className="f-card__select" aria-label={`View fares, ${air}, ${m.label(row.total)} total`}>View fares</ButtonLink>
       </div>
       <div className="f-card__more">
         <button type="button" className="f-card__toggle a-textbtn" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
@@ -615,6 +634,7 @@ function FlightCard({ row, n, tags, onBreakdown }: { row: Row; n: number; tags: 
         </button>
         <div id={id} hidden={!open} className="f-card__detail">{open && <Timeline slices={o.slices} cabin={o.cabin} />}</div>
       </div>
+      {row.fareObj.rules && <FareRulesDialog open={rules} onClose={() => setRules(false)} title={`${row.fareName} fare rules`} rules={row.fareObj.rules} slices={o.slices} offer={o} fare={row.fare} />}
     </article>
   );
 }
@@ -623,9 +643,9 @@ function FlightCard({ row, n, tags, onBreakdown }: { row: Row; n: number; tags: 
 function Panel({ photo, title, body, actions }: { photo?: { image: string; alt: string }; title: string; body: string; actions: React.ReactNode }) {
   return (
     <section className={`m-card f-panel${photo ? '' : ' -nophoto'}`} aria-labelledby="f-panel-title">
-      {photo && <Photo name={photo.image} alt={photo.alt} className="f-panel__photo" sizes="(min-width: 1025px) 760px, calc(100vw - 32px)" />}
+      {photo && <Photo name={photo.image} alt={photo.alt} className="f-panel__photo" sizes="(min-width: 1025px) 440px, (min-width: 641px) 45vw, 100vw" />}
       <div className="f-panel__text">
-        <h2 className="t-display t-h2" id="f-panel-title">{title}</h2>
+        <h2 className="t-section" id="f-panel-title">{title}</h2>
         <p className="t-body t-muted">{body}</p>
         <div className="f-panel__actions">{actions}</div>
       </div>
@@ -665,6 +685,7 @@ function Group({ id, title, changed, onReset, children, idBase }: { id: string; 
    `available` overrides the count when the option can still be met another way (a fare option
    a higher family includes). */
 function Opt({ type, name, checked, onChange, label, count, low, disabled, extra, available }: { type: 'radio' | 'checkbox'; name?: string; checked: boolean; onChange: () => void; label: string; count: number; low: number | null; disabled?: boolean; extra?: React.ReactNode; available?: boolean }) {
+  const m = useMoney();
   const off = disabled || (!checked && !(available ?? count > 0));
   return (
     <div className={`f-opt -${type === 'radio' ? 'radio' : 'check'} -r3${off ? ' is-off' : ''}`}>
@@ -673,12 +694,13 @@ function Opt({ type, name, checked, onChange, label, count, low, disabled, extra
         <span>{label}<span className="f-opt__count t-num"> ({count})</span>{off && <span className="sr-only">, none in these results</span>}</span>
       </label>
       {extra}
-      <span className="f-opt__from t-num">{low !== null && count > 0 ? dollars(low) : ''}</span>
+      <span className="f-opt__from t-num">{low !== null && count > 0 ? m.show(low, true) : ''}</span>
     </div>
   );
 }
 
 function FilterGroups({ bases, f, setFilter, search, idBase, only }: { bases: Base[]; f: Filters; setFilter: (p: Partial<Filters>) => void; search: FlightSearch; idBase: string; only?: Group[] }) {
+  const m = useMoney();
   const show = (g: Group) => !only || only.includes(g);
   const all = useMemo(() => run(bases, NO_FILTERS), [bases]);
   const codes = Array.from(new Set(bases.map((r) => r.offer.owner))).sort((a, b) => airlineName(a).localeCompare(airlineName(b)));
@@ -723,11 +745,11 @@ function FilterGroups({ bases, f, setFilter, search, idBase, only }: { bases: Ba
             const pressed = f[k].includes(s.id);
             return (
               <button key={s.id} type="button" className="f-tile3" aria-pressed={pressed} disabled={!pressed && !st.count} onClick={() => toggleSlot(k, s.id)}
-                aria-label={`${s.label}, ${s.range}, ${st.count} flights${st.low !== null ? `, from ${dollars(st.low)}` : ''}`}>
+                aria-label={`${s.label}, ${s.range}, ${st.count} flights${st.low !== null ? `, from ${m.label(st.low, true)}` : ''}`}>
                 <Icon name={s.icon} />
                 <span className="f-tile3__name">{s.label}</span>
                 <span className="f-tile3__range t-num">{s.range}</span>
-                <span className="f-tile3__meta t-num">{st.count ? `${st.count} from ${dollars(st.low!)}` : 'No flights'}</span>
+                <span className="f-tile3__meta t-num">{st.count ? `${st.count} from ${m.show(st.low!, true)}` : 'No flights'}</span>
               </button>
             );
           })}
@@ -808,11 +830,11 @@ function FilterGroups({ bases, f, setFilter, search, idBase, only }: { bases: Ba
       )}
       {show('price') && (
         <Group id="price" title="Price" idBase={idBase} changed={f.price !== null} onReset={() => setFilter({ price: null })}>
-          <p className="f-range__line t-small"><span>Total for {travelersWord(travelers(search))}</span><b className="t-num">Up to {dollars(price)}</b></p>
+          <p className="f-range__line t-small"><span>Total for {travelersWord(travelers(search))}</span><b className="t-num">Up to {m.show(price, true)}</b></p>
           <Histogram values={run(bases, f, 'price').map((r) => r.total)} min={pMin} max={pMax} upTo={price} />
-          <input aria-label="Total price, up to" className="f-range" type="range" min={pMin} max={pMax} step={1000} value={price} aria-valuetext={`Up to ${dollars(price)}`}
+          <input aria-label="Total price, up to" className="f-range" type="range" min={pMin} max={pMax} step={1000} value={price} aria-valuetext={`Up to ${m.label(price, true)}`}
             onChange={(e) => { const v = +e.target.value; setFilter({ price: v >= pMax ? null : v }); }} />
-          <p className="f-range__ends t-small t-muted t-num"><span>{dollars(pMin)}</span><span>{dollars(pMax)}</span></p>
+          <p className="f-range__ends t-small t-muted t-num"><span>{m.show(pMin, true)}</span><span>{m.show(pMax, true)}</span></p>
         </Group>
       )}
     </div>

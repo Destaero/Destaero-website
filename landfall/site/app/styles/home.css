@@ -7,17 +7,16 @@
 
 /* ===== Popular destinations (European Sleeper's price-led cards) ===== */
 .o-dest { padding: var(--s-band) 0; scroll-margin-top: var(--s-6); }
-.o-dest__title { text-align: center; }
-.o-dest__note { max-width: 60ch; margin: var(--s-3) auto 0; color: var(--c-muted); text-align: center; text-wrap: balance; }
-.o-dest__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin-top: var(--s-7); }
+/* copy pass: the head (SectionHead, .a-head in global.css) spaces itself from the grid */
+.o-dest__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 .m-dest { position: relative; display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); width: 100%; min-height: 8rem; padding: 0 var(--s-4) 0 0; overflow: hidden; border-radius: var(--r-md); background: var(--c-navy); color: var(--c-on-dark); text-align: left; text-decoration: none; }
 .m-dest__media { position: relative; height: 100%; min-height: 8rem; overflow: hidden; border-radius: var(--r-md); }
 /* a hairline on the photo, so a pale sky keeps its edge against the white page (critic, 2026-11-11) */
 .m-dest__media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(var(--c-scrim-rgb), .12); pointer-events: none; }
 .m-dest__media img { width: 100%; height: 100%; object-fit: cover; filter: var(--fx-grade); transition: transform var(--d-zoom) var(--ease-std); }
-.m-dest__city { display: block; font-family: var(--f-display); font-variation-settings: "opsz" 36; font-size: var(--t-city); line-height: 1.15; font-weight: 400; }
-.m-dest__fare { display: block; margin-top: .2rem; color: var(--c-accent-bright); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
-.m-dest__arrow { color: var(--c-accent-bright); }
+.m-dest__city { display: block; font-family: var(--f-ui); font-size: var(--t-city); line-height: 1.15; font-weight: var(--fw-strong); letter-spacing: -.015em; }
+.m-dest__fare { display: block; margin-top: .2rem; color: var(--c-on-dark); font-weight: var(--fw-strong); font-variant-numeric: tabular-nums lining-nums; }
+.m-dest__arrow { color: var(--c-on-dark); }
 .m-dest__arrow .a-svg { width: 2.4rem; height: 2.4rem; transition: transform var(--d-nudge) var(--ease-reveal); }
 .m-dest:focus-visible { outline-offset: 4px; }
 .m-dest:active { transform: scale(.99); }
@@ -40,14 +39,12 @@
    the footer's, which sit at the end (the footer is on every page).
    ===================================================================== */
 
-/* ===== A0. Mode switch: the hero's tab line slides, the copy re-runs, sections swap in place ===== */
-.o-hero__tabs { position: relative; }
-.o-hero__tabs.has-line .a-tab::after { display: none; }
-.o-hero__tabline { position: absolute; left: 0; bottom: .2rem; height: var(--h-modeline); pointer-events: none; transition: transform var(--d-nav) var(--ease-settle), width var(--d-nav) var(--ease-settle); }
-.o-hero__tabline::before { content: ""; position: absolute; inset: 0 1.4rem; background: linear-gradient(90deg, var(--c-on-photo) 0 72%, var(--c-accent-bright) 72% 100%); }
+/* ===== A0. Mode switch: the copy re-runs, sections swap in place (the tabs and their line live in the search card, global.css) ===== */
 .js .o-hero__title.-rerun .w { opacity: 0; filter: blur(var(--reveal-blur)); transform: translateY(var(--reveal-rise)); transition: none; }
 .o-hero[data-modeanim] .o-hero__sub, .o-hero[data-modeanim] .m-search__form { animation: lf-modein var(--d-mode-in) var(--ease-reveal) both; }
 @keyframes lf-modein { from { opacity: 0; transform: translateY(8px); } }
+/* round 6: the price lines are two short sentences; balanced, a phone breaks them between the sentences */
+.o-hero__sub { text-wrap: balance; }
 @keyframes lf-rise { from { opacity: 0; transform: translateY(var(--rise-mode)); } }
 .m-swap { transition: height var(--d-panel) var(--ease-std); }
 .m-swap.is-out, .m-swap.is-in { overflow: clip; overflow-clip-margin: 2.4rem; }
@@ -59,17 +56,19 @@
 .m-rail.is-filtered .m-rail__item { animation: lf-rise var(--d-mode-in) var(--ease-reveal) both; animation-delay: calc(var(--i, 0) * var(--d-mode-stagger)); }
 
 /* A2: the destinations heading never sits under the pinned compact bar */
-.t-home .o-dest { scroll-margin-top: calc(var(--h-nav) + var(--h-compact) + 1.6rem); padding-bottom: var(--s-8); }
+.t-home .o-dest { scroll-margin-top: calc(var(--h-nav) + var(--h-compact) + 1.6rem); padding: var(--s-module) 0; }
 .t-home .o-sec, .t-home .o-banners { scroll-margin-top: calc(var(--h-nav) + var(--h-compact) + 1.6rem); }
 
 /* ===== Shared section frame ===== */
-.o-sec { padding: var(--s-9) 0; }
-.o-reco, .o-how { padding: var(--s-band) 0; }
-.o-reco + .o-sec, .o-how + .o-sec { padding-top: var(--s-band); }
-.o-trend + .o-browse, .o-popular + .o-faqs { padding-top: var(--s-6); }
-.o-sec__sub { max-width: 64ch; margin-top: var(--s-2); color: var(--c-muted); }
+/* round 5 (refine-r5.md 9.1): every section --s-module above and below (80 to 112 between two sections'
+   content). Heads are the site's one section-head pattern (SectionHead, .a-head in global.css): left
+   aligned, the sub-line 15 to 16/400 muted 8px under the H2, the content --s-head (20 to 28) under the head */
+.o-sec { padding: var(--s-module) 0; }
+.o-reco { padding: var(--s-band) 0; margin: var(--s-module) 0; }
+/* a section with nothing to show in one mode (stays not bookable, 9.2) leaves that mode */
+.t-home[data-mode="hotels"] .-only-flights, .t-home[data-mode="flights"] .-only-hotels { display: none; }
 .t-home .o-sec .t-h3 { font-size: var(--t-h3); font-weight: var(--fw-medium); }
-.m-chiprow { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: var(--s-5); }
+.m-chiprow { display: flex; flex-wrap: wrap; gap: .8rem; }
 @media (max-width: 640px) {
   .m-chiprow { flex-wrap: nowrap; margin-right: calc(-1 * var(--gutter)); padding-right: var(--s-6); overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
   .m-chiprow::-webkit-scrollbar { display: none; }
@@ -78,19 +77,23 @@
 .t-home .m-demo-reviews { margin-top: var(--s-2); }
 
 /* ===== A3. Deal banners: the place is the banner ===== */
-.o-banners { padding: 0 0 var(--s-4); }
+.o-deals__banners { margin-top: 0; }
+.o-deals__banners:empty { display: none; }
+.o-deals__rail { margin-top: 2.4rem; }
+.o-deals__rail .m-chiprow { margin-top: 0; }
 .o-banners__row { display: grid; gap: 1.6rem; }
 .m-banner { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; border-radius: var(--r-lg); background: var(--c-band); color: var(--c-on-photo); text-decoration: none; isolation: isolate; }
 .m-banner__media { position: absolute; inset: 0; }
 .m-banner__media img { width: 100%; height: 100%; object-fit: cover; filter: var(--fx-grade); transition: transform var(--d-zoom) var(--ease-std); }
-.m-banner__scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(var(--c-scrim-rgb), .84) 0%, rgba(var(--c-scrim-rgb), .66) 36%, rgba(var(--c-scrim-rgb), .22) 64%, rgba(var(--c-scrim-rgb), 0) 82%), linear-gradient(90deg, rgba(var(--c-scrim-rgb), .5) 0%, rgba(var(--c-scrim-rgb), .22) 42%, rgba(var(--c-scrim-rgb), 0) 68%); }
+/* round 5: a touch deeper behind the line than round 3, re-measured on the daylight banner photos (4.5:1 for the 18px line) */
+.m-banner__scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(var(--c-scrim-rgb), .86) 0%, rgba(var(--c-scrim-rgb), .72) 40%, rgba(var(--c-scrim-rgb), .3) 66%, rgba(var(--c-scrim-rgb), 0) 84%), linear-gradient(90deg, rgba(var(--c-scrim-rgb), .56) 0%, rgba(var(--c-scrim-rgb), .26) 44%, rgba(var(--c-scrim-rgb), 0) 70%); }
 .m-banner__unit { color: var(--c-on-photo); font-size: var(--t-small); font-weight: var(--fw-medium); }
 @media (max-width: 640px) { .m-banner__media img { object-position: 50% 96%; } }
 .m-banner__body { position: absolute; left: 2rem; right: 2rem; bottom: 2rem; display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
-.m-banner__city { font-family: var(--f-display); font-variation-settings: "opsz" 48; font-size: var(--t-h2); line-height: 1.1; font-weight: 400; }
+.m-banner__city { font-family: var(--f-ui); font-size: var(--t-h2); line-height: 1.15; font-weight: var(--fw-strong); letter-spacing: -.02em; }
 .m-banner__line { max-width: 44ch; font-size: var(--t-body); font-weight: var(--fw-medium); line-height: 1.4; text-wrap: pretty; }
 .m-banner__lline { margin: .4rem 0 .2rem; }
-.m-banner__price { color: var(--c-accent-bright); font-size: 2.2rem; font-weight: var(--fw-strong); line-height: 1.2; }
+.m-banner__price { color: var(--c-on-dark); font-size: 2.2rem; font-weight: var(--fw-strong); line-height: 1.2; }
 /* the narrow banner shows the lower part of its photo, where the water and the bridge or the mountain are */
 @media (min-width: 641px) { .m-banner:not(.-big) .m-banner__media img { object-position: 50% 78%; } }
 /* 390: the photo keeps its own 3:2 above the text on the dark band, so the place shows instead of a strip of sky (critic, round 3 A2, item 1) */
@@ -106,6 +109,8 @@
 .m-banner__fine { color: var(--c-on-photo); font-size: var(--t-rank); font-weight: var(--fw-medium); opacity: .92; }
 .m-banner .m-banner__line { font-size: var(--t-lead, 1.8rem); line-height: 1.35; max-width: 34ch; }
 .m-banner:not(.-big) .m-banner__line { font-size: var(--t-body); }
+/* round 5 (9.8): the share below the usual price, a badge on the deal photo */
+.m-railcard__badge { position: absolute; top: 1.2rem; left: 1.2rem; z-index: 1; display: inline-flex; align-items: center; height: 2.4rem; padding: 0 .8rem; border-radius: .6rem; background: var(--c-save-fill); color: #fff; font-variant-numeric: tabular-nums lining-nums; }
 /* deal cards: the reason is always on the card (catalogue section 5) */
 .m-railcard__tag { align-self: flex-start; padding: .2rem .8rem; border-radius: var(--r-pill, 999px); background: var(--c-save-tint); color: var(--c-save); font-size: var(--t-rank); font-weight: var(--fw-medium); line-height: 1.6; }
 .m-railcard__reason { color: var(--c-save); font-size: var(--t-small); font-weight: var(--fw-medium); line-height: 1.4; text-wrap: pretty; }
@@ -132,31 +137,31 @@
 }
 
 /* ===== A4. Deal cards ===== */
-.o-deals { padding-top: var(--s-9); }
 .o-deals__empty { margin-top: var(--s-3); color: var(--c-muted); }
 
 /* ===== A5. Recommended for you: on shade with band joins ===== */
 .o-reco { background: var(--c-shade); border-radius: var(--r-band); transition: opacity 200ms var(--ease-in); }
 .o-reco.is-leaving .m-swap { opacity: 0; transition: opacity 200ms var(--ease-in); }
 .o-reco .m-rail + .m-rail { margin-top: var(--s-8); }
-.o-reco__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-6); }
+.o-reco__head { align-items: center; }
 .o-reco .m-railcard { box-shadow: inset 0 0 0 1px var(--c-line); }
 .m-again { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1.6rem; align-items: start; min-height: 13.2rem; padding: 1.6rem; border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink); text-decoration: none; box-shadow: inset 0 0 0 1px var(--c-line); transition: box-shadow var(--d-fast) var(--ease-std); }
-.m-again__photo { display: grid; place-items: center; width: 5.6rem; height: 5.6rem; overflow: hidden; border-radius: var(--r-sm); background: var(--c-tint); color: var(--c-navy); }
+.m-again__photo { display: grid; place-items: center; width: 5.6rem; height: 5.6rem; overflow: hidden; border-radius: var(--r-sm); background: var(--c-shade); color: var(--c-navy); }
 .m-again__photo img { width: 100%; height: 100%; object-fit: cover; filter: var(--fx-grade); }
 .m-again__body { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
 .m-again__title { font-size: var(--t-body); font-weight: var(--fw-strong); }
 .m-again__meta { color: var(--c-muted); font-size: var(--t-small); }
 .m-again__price { font-size: var(--t-small); font-weight: var(--fw-medium); }
-.m-again__go { margin-top: .2rem; color: var(--c-navy); font-size: var(--t-small); font-weight: var(--fw-strong); text-decoration: underline; text-underline-offset: .3rem; }
+.m-again__go { margin-top: .2rem; color: var(--c-link); font-size: var(--t-small); font-weight: var(--fw-strong); text-decoration: underline; text-underline-offset: .3rem; }
 @media (hover: hover) and (any-pointer: fine) { .m-again:hover { box-shadow: inset 0 0 0 1px var(--c-field); } .m-again:hover .m-again__go { text-decoration-thickness: 2px; } }
 @media (max-width: 640px) { .o-reco { border-radius: var(--r-lg); } }
 
 /* ===== A6. Trending: the route board ===== */
-.m-board { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 4.8rem; margin-top: var(--s-6); list-style: none; }
+.m-board { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 4.8rem; list-style: none; }
+.m-chiprow + .m-board { margin-top: var(--s-5); }
 .m-board > li { border-bottom: 1px solid var(--c-line); }
 .m-board__row { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr) auto; gap: 1.6rem; align-items: center; min-height: 6.4rem; padding: .8rem 1.2rem; margin: 0 -1.2rem; border-radius: var(--r-sm); color: var(--c-ink); text-decoration: none; transition: background-color var(--d-fast) var(--ease-std); }
-.m-board__tile { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; overflow: hidden; border-radius: var(--r-sm); background: var(--c-tint); color: var(--c-navy); font-size: 1.3rem; font-weight: var(--fw-strong); }
+.m-board__tile { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; overflow: hidden; border-radius: var(--r-sm); background: var(--c-shade); color: var(--c-navy); font-size: 1.3rem; font-weight: var(--fw-strong); }
 .m-board__tile picture, .m-again__photo picture { display: block; width: 100%; height: 100%; }
 .m-board__tile img { width: 100%; height: 100%; object-fit: cover; }
 .m-board__name { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
@@ -185,7 +190,7 @@
 /* ===== A7. Browse ===== */
 .o-anchor { position: absolute; }
 .o-browse { position: relative; }
-.o-browse__tabs { margin-top: var(--s-5); }
+.o-browse__tabs { margin-top: 0; }
 .o-browse__tabs .a-texttab { padding: 0; }
 .o-browse__panel { margin-top: var(--s-4); outline-offset: 6px; }
 .o-browse__panel .m-chiprow { margin-top: 0; }
@@ -195,105 +200,31 @@
 .m-tile__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--fx-grade); }
 .m-tile__body { display: flex; flex-direction: column; gap: .4rem; min-width: 0; padding: 1.6rem 2rem; }
 @media (min-width: 641px) { .m-tile { grid-template-columns: 11.2rem minmax(0, 1fr); } }
-.m-tile__city { font-family: var(--f-display); font-variation-settings: "opsz" 36; font-size: 2.2rem; line-height: 1.2; }
+.m-tile__city { font-family: var(--f-ui); font-size: var(--t-city); line-height: 1.15; font-weight: var(--fw-strong); letter-spacing: -.015em; }
 .m-tile__meta { color: var(--c-muted); font-size: var(--t-rank); font-weight: var(--fw-medium); }
 .m-tile__links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin-top: auto; padding-top: .4rem; font-size: var(--t-small); }
-.m-tile__links .a-link { display: inline-flex; align-items: center; min-height: 3.2rem; }
+.m-tile__links .a-link { display: inline-flex; align-items: center; min-height: 4.4rem; }
+@media (min-width: 1025px) { .m-tile__links .a-link { min-height: 3.2rem; } } /* responsive: 44 on touch widths */
 .m-citylist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.4rem; list-style: none; }
 .m-citylist a { display: flex; flex-direction: column; justify-content: center; min-height: 6rem; border-bottom: 1px solid var(--c-line); color: var(--c-ink); text-decoration: none; }
 .m-citylist__name { font-size: var(--t-body); font-weight: var(--fw-medium); }
 .m-citylist__price { color: var(--c-muted); font-size: var(--t-small); }
-.o-browse .m-rail.-types { --rail-visible: 1.6; }
-.m-chiprow .a-chip { background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-line); }
-.m-chiprow .a-chip[aria-pressed="true"] { background: var(--c-tint); box-shadow: inset 0 0 0 1.5px var(--c-action); }
-@media (hover: hover) and (any-pointer: fine) { .m-chiprow .a-chip:not([aria-pressed="true"]):hover { box-shadow: inset 0 0 0 1px var(--c-field); } }
 @media (hover: hover) and (any-pointer: fine) { .m-citylist a:hover .m-citylist__name { text-decoration: underline; text-underline-offset: .3rem; } }
 @media (min-width: 641px) {
   .m-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; }
   .m-citylist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .o-browse .m-rail.-types { --rail-visible: 2.6; }
 }
 @media (min-width: 1025px) {
   .m-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .m-citylist { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 3.2rem; }
   .m-citylist a { flex-direction: row; align-items: center; justify-content: space-between; gap: 1.2rem; min-height: 5.2rem; }
-  .o-browse .m-rail.-types { --rail-visible: 6; --rail-gap: 1.6rem; }
 }
 
-/* ===== A8. How booking works, and trust: one band on shade ===== */
-.o-how { background: var(--c-shade); border-radius: var(--r-band); text-align: center; }
-.o-how__sub { margin-left: auto; margin-right: auto; }
-.o-how__line { position: relative; margin-top: var(--s-8); text-align: left; }
-.o-how__rule { position: absolute; left: .55rem; top: .6rem; bottom: 2.4rem; width: 1.25px; background: var(--c-field); transform: scaleY(0); transform-origin: 50% 0; transition: transform 1200ms var(--ease-reveal); }
-.o-how__line.is-drawn .o-how__rule { transform: none; }
-.m-steps { display: grid; gap: var(--s-6); list-style: none; }
-.m-steps__step { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: 1.6rem; padding-left: 3.2rem; }
-.m-steps__step .a-svg { grid-column: 1; grid-row: 1; color: var(--c-navy); }
-.m-steps__dot { position: absolute; left: 0; top: .1rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--c-surface); box-shadow: inset 0 0 0 1.25px var(--c-field); opacity: 0; transition: opacity 300ms var(--ease-std); transition-delay: calc(var(--i, 0) * 300ms + 200ms); }
-.m-steps__dot.-land { background: var(--c-action); box-shadow: 0 0 0 3px var(--c-shade); }
-.o-how__line.is-drawn .m-steps__dot { opacity: 1; }
-.m-steps__title { grid-column: 2; grid-row: 1; font-size: var(--t-title); font-weight: var(--fw-medium); line-height: 1.2; }
-.m-steps__text { grid-column: 2; margin-top: .6rem; max-width: 34ch; color: var(--c-muted); font-size: 1.5rem; line-height: 1.5; }
-.m-trust { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--s-8); border-radius: var(--r-md); background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-line); list-style: none; text-align: left; }
-.m-trust > li { display: flex; gap: 1.2rem; padding: 2rem 2.4rem; }
-.m-trust > li + li { border-top: 1px solid var(--c-line); }
-.m-trust .a-svg { color: var(--c-navy); }
-.m-trust strong { display: block; font-size: 1.5rem; font-weight: var(--fw-strong); }
-.m-trust strong + span { display: block; margin-top: .2rem; color: var(--c-muted); font-size: var(--t-small); line-height: 1.45; }
-@media (min-width: 641px) {
-  .o-how__rule { left: 12.5%; right: 12.5%; top: .55rem; bottom: auto; width: auto; height: 1.25px; transform: scaleX(0); transform-origin: 0 50%; }
-  .m-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); text-align: center; }
-  .m-steps__step { display: flex; flex-direction: column; align-items: center; padding: 3.6rem 0 0; }
-  .m-steps__dot { left: calc(50% - .6rem); top: 0; }
-  .m-steps__title { margin-top: 1.2rem; }
-  .m-steps__text { max-width: 28ch; }
-  .m-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .m-trust > li + li { border-top: 0; }
-  .m-trust > li:nth-child(n+3) { border-top: 1px solid var(--c-line); }
-  .m-trust > li:nth-child(even) { border-left: 1px solid var(--c-line); }
-}
-@media (min-width: 1025px) {
-  .m-trust { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .m-trust > li:nth-child(n+3) { border-top: 0; }
-  .m-trust > li + li { border-left: 1px solid var(--c-line); }
-}
-@media (prefers-reduced-motion: reduce) { .o-how__rule, .m-steps__dot { transition: none; } }
 
-/* ===== A9. Popular searches ===== */
-.m-popular { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; margin-top: var(--s-6); align-items: start; }
-.m-popular__col { display: contents; list-style: none; }
-.m-pop { overflow: hidden; border-radius: var(--r-inner); background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-line); }
-/* the city's photo on top, the city and country below; the whole card is the toggle */
-.m-pop__btn { display: block; width: 100%; padding: 0; color: var(--c-ink); text-align: left; }
-.m-pop__photo { display: block; aspect-ratio: 16 / 9; }
-.m-pop__photo img { transition: transform var(--d-zoom) var(--ease-std); }
-.m-pop__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 1.2rem; align-items: center; min-height: 6.4rem; padding: 1rem 2rem; transition: background-color var(--d-fast) var(--ease-std); }
-.m-pop__city { font-size: var(--t-body); font-weight: var(--fw-medium); }
-.m-pop__country { grid-row: 2; color: var(--c-muted); font-size: var(--t-rank); }
-.m-pop__btn .a-svg { grid-column: 2; grid-row: 1 / 3; width: 1.8rem; height: 1.8rem; color: var(--c-muted); }
-.m-pop__panel ul { list-style: none; padding: 0 2rem 1rem; }
-.m-pop__panel a { display: flex; align-items: center; min-height: 4rem; border-top: 1px solid var(--c-line); color: var(--c-ink); font-size: var(--t-small); text-decoration: none; }
-.m-pop.is-open .m-pop__panel { animation: lf-modein var(--d-panel) var(--ease-reveal) both; }
-.m-popular__all { margin-top: var(--s-5); }
-@media (hover: hover) and (any-pointer: fine) {
-  .m-pop__panel a:hover { text-decoration: underline; text-underline-offset: .3rem; }
-  .m-pop__btn:hover .m-pop__row { background: var(--c-tint); }
-  .m-pop__btn:hover .m-pop__photo img { transform: scale(1.06); }
-}
-/* six cities first (two per column), every width; "Show all" opens the rest */
-.m-popular:not(.is-all) .m-pop:nth-child(n+3) { display: none; }
-@media (max-width: 640px) { .m-pop__photo { aspect-ratio: 2 / 1; } }
-@media (min-width: 641px) { .m-popular { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 2.4rem; } }
-@media (prefers-reduced-motion: reduce) { .m-pop__photo img { transition: none; transform: none !important; } }
-@media (min-width: 1025px) {
-  .m-popular { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .m-popular__col { display: grid; gap: 1.2rem; align-content: start; }
-}
 
 /* ===== A10. FAQs: Kasa's hairline accordion in one 840 column ===== */
-.o-faqs__col { max-width: 84rem; margin: 0 auto; }
-.o-faqs__title { text-align: center; }
-.m-faq { margin-top: var(--s-6); border-top: 1px solid var(--c-line); list-style: none; }
+.o-faqs__col { max-width: 84rem; }
+.m-faq { border-top: 1px solid var(--c-line); list-style: none; }
 .m-faq__item { border-bottom: 1px solid var(--c-line); scroll-margin-top: calc(var(--h-nav) + var(--h-compact) + 4rem); }
 .m-faq__btn { display: flex; align-items: center; justify-content: space-between; gap: 2.4rem; width: 100%; min-height: 6.4rem; padding: 1.2rem 0; color: var(--c-ink); font-size: 1.7rem; font-weight: var(--fw-medium); text-align: left; }
 .m-faq__btn .a-svg { flex: 0 0 auto; color: var(--c-muted); }
@@ -302,16 +233,16 @@
 .m-faq__item.is-open .m-faq__a { animation: lf-modein var(--d-panel) var(--ease-reveal) both; }
 @media (min-width: 641px) { .m-faq__btn { min-height: 7.2rem; font-size: var(--t-title); } }
 @media (prefers-reduced-motion: reduce) {
-  .m-swap, .m-swap.is-out > .m-swap__pane, .o-hero__tabline, .m-banner__media img, .m-board__row, .o-reco { transition: none; }
+  .m-swap, .m-swap.is-out > .m-swap__pane, .m-banner__media img, .m-board__row, .o-reco { transition: none; }
   .m-swap.is-in > .m-swap__pane, .m-swap.is-in .m-rail__item, .m-swap.is-in .m-board > li, .m-swap.is-in .o-dest__grid > li, .m-rail.is-filtered .m-rail__item,
-  .o-hero[data-modeanim] .o-hero__sub, .o-hero[data-modeanim] .m-search__form, .m-pop.is-open .m-pop__panel, .m-faq__item.is-open .m-faq__a { animation: none; }
+  .o-hero[data-modeanim] .o-hero__sub, .o-hero[data-modeanim] .m-search__form, .m-faq__item.is-open .m-faq__a { animation: none; }
 }
 
 /* ===== A12. Footer at competitor depth (on every page) ===== */
 .o-footer__popular { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4) var(--s-5); padding: var(--s-6) 0; border-bottom: 1px solid rgba(255, 255, 255, .16); }
 .o-footer__cols { grid-template-columns: minmax(0, 1fr); gap: var(--s-2) var(--s-5); }
 .o-footer__list { list-style: none; }
-.o-footer__list .o-footer__link { min-height: 4.4rem; font-size: var(--t-small); }
+.o-footer__list .o-footer__link { min-width: 4.4rem; min-height: 4.4rem; font-size: var(--t-small); }
 .o-footer__cols .o-footer__list .o-footer__link { color: var(--c-on-dark-muted); }
 .o-footer__head.-btn { margin: 0; }
 .o-footer__head.-btn button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 4.8rem; color: var(--c-on-dark); font-size: 1.5rem; font-weight: var(--fw-strong); }
@@ -331,4 +262,158 @@
   .o-footer__cols { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .o-footer__cols .o-footer__link { min-height: 3.6rem; }
 }
-@media (min-width: 1024px) { .o-browse .m-rail.-types { --rail-visible: 6; --rail-gap: 1.6rem; } .o-browse .m-rail.-types .m-railcard__body { padding: 1.2rem 1.4rem 1.6rem; } }
+
+/* ===== Trending destinations (components/home/Destinations.tsx): two large over three ===== */
+.o-tdest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin: 2.4rem 0 0; padding: 0; list-style: none; }
+.m-tdest { position: relative; display: block; height: 22rem; overflow: hidden; border-radius: 1.6rem; color: var(--c-on-photo); text-decoration: none; isolation: isolate; }
+.m-tdest__photo { position: absolute; inset: 0; z-index: -1; }
+.m-tdest__photo img { transition: transform var(--d-zoom) var(--ease-std); }
+/* darkest at the top left, where the label sits: the spec's .58 to 0 left the daylight skies at 2 to 3:1 behind
+   the 14px lines, so a corner glow joins the top fade (measured: city 3:1 or more, 14px lines 4.5:1 or more) */
+.m-tdest::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(130% 100% at 0 0, rgba(var(--c-scrim-rgb), .76) 0%, rgba(var(--c-scrim-rgb), .64) 40%, rgba(var(--c-scrim-rgb), 0) 80%), linear-gradient(180deg, rgba(var(--c-scrim-rgb), .42) 0%, rgba(var(--c-scrim-rgb), .12) 42%, rgba(var(--c-scrim-rgb), 0) 62%); pointer-events: none; }
+.m-tdest__text { display: grid; gap: .2rem; padding: 2rem; }
+.m-tdest__price { margin-top: .2rem; font-size: var(--t-small); font-weight: var(--fw-strong); }
+.m-tdest__city { font-family: var(--f-ui); font-size: var(--t-city); line-height: 1.15; font-weight: var(--fw-strong); letter-spacing: -.015em; }
+.m-tdest__country { font-size: var(--t-small); font-weight: var(--fw-medium); opacity: .92; }
+.m-tdest:focus-visible { outline-offset: 3px; }
+@media (hover: hover) and (any-pointer: fine) { .m-tdest:hover .m-tdest__photo img { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .m-tdest__photo img { transition: none; transform: none !important; } }
+/* FIX1 (phone page length): one wide lead tile, then the other four two by two (was five stacked 220px tiles).
+   Kept to phones so the 641 and 1025 sizes below stay exactly as they were. */
+@media (max-width: 640px) {
+  .o-tdest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .o-tdest > li:first-child { grid-column: 1 / -1; }
+  .o-tdest > li:not(:first-child) .m-tdest { height: 17.6rem; }
+  .o-tdest > li:not(:first-child) .m-tdest__text { padding: 1.4rem; }
+  .o-tdest > li:not(:first-child) .m-tdest__city { font-size: 2rem; }
+}
+@media (min-width: 641px) {
+  .o-tdest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+  .o-tdest > li:last-child { grid-column: 1 / -1; }
+  .m-tdest { height: 26rem; }
+}
+@media (min-width: 1025px) {
+  .o-tdest { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .o-tdest > li { grid-column: span 2; }
+  .o-tdest > li.-lg { grid-column: span 3; }
+  .o-tdest > li:last-child { grid-column: span 2; }
+  .m-tdest { height: 28rem; }
+  .o-tdest > li.-lg .m-tdest { height: 34rem; }
+}
+
+/* =====================================================================
+   Round 5, WP3 (design/refine-r5.md 9.3 to 9.6): the promo banner, "Why
+   book with Landfall?", "Before and after you book" and the property-type
+   tiles. Mobile first: phone rules first, then 641 and 1025 upward.
+   ===================================================================== */
+
+/* ===== 9.3 Promo banner: one navy band under the hero ===== */
+.o-promo { padding-top: 4rem; scroll-margin-top: calc(var(--h-nav) + var(--h-compact) + 1.6rem); }
+.m-promo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding: 2rem; border-radius: 1.6rem; background: var(--c-navy); color: var(--c-on-dark); }
+.m-promo__text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.m-promo__chip { display: inline-flex; align-items: center; gap: .6rem; height: 2.4rem; padding: 0 .8rem; border-radius: .6rem; background: var(--c-accent-bright); color: var(--c-ink); }
+.m-promo__chip .a-svg { width: 1.4rem; height: 1.4rem; }
+.m-promo__title { max-width: 26ch; margin-top: 1.2rem; color: var(--c-on-dark); }
+.m-promo__line { max-width: 60ch; margin-top: .6rem; color: var(--c-on-dark-muted); font-size: 1.5rem; line-height: 1.45; text-wrap: pretty; }
+.m-promo__fine { max-width: 72ch; margin-top: .6rem; color: var(--c-on-dark-muted); font-size: var(--t-rank); line-height: 1.45; text-wrap: pretty; }
+.m-promo__art { display: none; }
+.m-promo__art:empty { display: none !important; }
+.m-promo__cta .a-button { width: 100%; min-height: 4.8rem; }
+.m-promo__cta .a-button:focus-visible { outline: 2px solid var(--c-focus-on-dark); outline-offset: 3px; }
+/* the route from London on navy: dotted white line, white start ring, land-bright end, white plane and codes */
+.m-promo .a-route { color: var(--c-on-dark); }
+.m-promo .a-route__code { font-size: var(--t-rank); font-weight: var(--fw-strong); }
+.m-promo .a-route__line { stroke: rgba(255, 255, 255, .4); }
+.m-promo .a-route__end { fill: var(--c-navy); stroke: var(--c-on-dark); }
+.m-promo .a-route__end.-to { fill: var(--c-accent-bright); stroke: var(--c-accent-bright); }
+.m-promo .a-route__plane { color: var(--c-on-dark); }
+/* the plane waits until 40% of the band is in view (Promo.tsx adds is-go), then crosses once */
+.m-promo:not(.is-go) .a-route__plane { animation-play-state: paused; }
+.m-promo__photo { display: block; width: 12rem; height: 12rem; overflow: hidden; border-radius: 1.2rem; }
+.m-promo__photo img { width: 100%; height: 100%; object-fit: cover; }
+.m-promo__spot { display: grid; place-items: center; width: 8.8rem; height: 8.8rem; border-radius: 50%; background: rgba(255, 255, 255, .08); }
+@media (min-width: 641px) {
+  .m-promo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 3.2rem; padding: 2.4rem; }
+  .m-promo__cta .a-button { width: auto; min-height: 4.4rem; }
+}
+@media (min-width: 1025px) {
+  .o-promo { padding-top: 4.8rem; }
+  .m-promo { grid-template-columns: minmax(0, 1fr) minmax(24rem, auto) auto; min-height: 14rem; padding: 2.8rem 3.2rem; }
+  .m-promo__art { display: flex; align-items: center; justify-content: center; }
+}
+
+/* ===== 9.4 Why book with Landfall? One shade panel led by a photo ===== */
+.m-why { overflow: hidden; border-radius: 1.6rem; background: var(--c-shade); }
+.m-why__photo { aspect-ratio: 16 / 9; }
+.m-why__list { padding: .8rem 0; list-style: none; }
+.m-why__item { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 1.6rem; align-items: start; padding: 1.6rem 2rem; }
+.m-why__item + .m-why__item { border-top: 1px solid var(--c-line); }
+.m-why__item > .a-svg { width: 3.2rem; height: 3.2rem; }
+.m-why__body { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.m-why__title { color: var(--c-ink); font-size: var(--t-item); font-weight: var(--fw-strong); line-height: 1.3; }
+.m-why__line { max-width: 34ch; color: var(--c-muted); font-size: 1.5rem; line-height: 1.5; text-wrap: pretty; }
+.m-why__line .a-link { white-space: nowrap; }
+@media (min-width: 641px) {
+  .m-why__photo { aspect-ratio: 16 / 7; }
+  .m-why__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.2rem 4rem; padding: 3.2rem; }
+  .m-why__item { display: flex; flex-direction: column; gap: 1.6rem; padding: 0; }
+  .m-why__item + .m-why__item { border-top: 0; }
+  .m-why__item > .a-svg { width: 4rem; height: 4rem; }
+}
+@media (min-width: 1025px) {
+  .m-why { display: grid; grid-template-columns: 40% 60%; min-height: 34rem; }
+  .m-why__photo { aspect-ratio: auto; height: 100%; min-height: 34rem; }
+  .m-why__swap { align-self: center; }
+  .m-why__list { padding: 4rem 4.8rem; }
+}
+
+/* ===== 9.5 Before and after you book: three photo cards, each with its own action ===== */
+.m-rail.-benefits .m-rail__track { grid-auto-columns: 82vw; column-gap: 1.6rem; }
+.m-benefit { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.m-benefit__photo { width: 100%; aspect-ratio: 16 / 9; border-radius: 1.2rem; }
+.m-benefit__title { margin-top: 1.6rem; color: var(--c-ink); font-size: 1.8rem; font-weight: var(--fw-strong); line-height: 1.3; }
+.m-benefit__line { margin-top: .6rem; color: var(--c-muted); font-size: 1.5rem; line-height: 1.5; text-wrap: pretty; }
+.m-benefit__action { margin-top: auto; padding-top: 1.6rem; }
+@media (min-width: 641px) {
+  .m-rail.-benefits .m-rail__track { grid-auto-columns: 30rem; }
+  .m-rail.-benefits .m-rail__arrows, .m-rail.-types .m-rail__arrows { display: inline-flex; }
+}
+@media (min-width: 1025px) {
+  .m-rail.-benefits .m-rail__track { grid-auto-columns: calc((100% - 2 * 2.4rem) / 3); column-gap: 2.4rem; }
+}
+
+/* ===== 9.6 Find the right kind of stay: portrait tiles, the whole tile is the link =====
+   Round 6 (Varun: "remove the boutique hotels to increase the card sizes"): five tiles. 1025 and up: one row
+   of five that fills the container (230px at 1440, was 200); 641 to 1024: a 26.4rem rail (was 22); phone: a
+   19.2rem rail (was 15.6), so the second tile still shows its edge. Same 3:4 cut, so the focal points hold. */
+.m-rail.-types .m-rail__track { grid-auto-columns: 19.2rem; column-gap: 1.2rem; }
+.m-type { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 1.2rem; background: var(--c-shade); color: var(--c-on-photo); text-decoration: none; isolation: isolate; }
+.m-type__photo { position: absolute; inset: 0; z-index: -1; }
+.m-type__photo img { transition: transform var(--d-zoom) var(--ease-std); }
+/* deeper than the spec's .78 / .34 / 0: the pale rooms (boutique, apartment, aparthotel) left the 18px names under 3:1 */
+.m-type::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(var(--c-scrim-rgb), .88) 0%, rgba(var(--c-scrim-rgb), .76) 34%, rgba(var(--c-scrim-rgb), .4) 54%, rgba(var(--c-scrim-rgb), 0) 72%); pointer-events: none; }
+.m-type__label { position: absolute; left: 1.6rem; right: 1.6rem; bottom: 1.6rem; display: flex; flex-direction: column; gap: .2rem; }
+.m-type__name { font-size: 1.8rem; font-weight: var(--fw-strong); line-height: 1.25; letter-spacing: -.005em; text-underline-offset: .3rem; }
+.m-type__line { display: -webkit-box; overflow: hidden; font-size: var(--t-rank); font-weight: var(--fw-medium); line-height: 1.35; opacity: .92; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.m-type:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+@media (hover: hover) and (any-pointer: fine) {
+  .m-type:hover .m-type__photo img { transform: scale(1.04); }
+  .m-type:hover .m-type__name { text-decoration: underline; }
+}
+@media (min-width: 641px) { .m-rail.-types .m-rail__track { grid-auto-columns: 26.4rem; column-gap: 1.6rem; } }
+@media (min-width: 1025px) {
+  .m-rail.-types .m-rail__track { grid-auto-columns: calc((100% - 4 * 2.4rem) / 5); column-gap: 2.4rem; }
+  /* room for the 3px focus ring at the rail's ends; the content edges stay on the grid */
+  .m-rail.-types .m-rail__track, .m-rail.-benefits .m-rail__track { margin-inline: -.6rem; padding-inline: .6rem; scroll-padding: 0 .6rem; }
+}
+/* the bigger tiles carry a bigger label: the 264px rail tiles at 641 to 1024, and the row from 1280 (224px and up) */
+@media (min-width: 641px) and (max-width: 1024px), (min-width: 1280px) {
+  .m-type__label { left: 2rem; right: 2rem; bottom: 2rem; gap: .4rem; }
+  .m-type__name { font-size: 2rem; }
+  .m-type__line { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .m-type__photo img { transition: none; transform: none !important; } }
+
+/* ===== 9.11 Stays coming soon on home: the Unavailable card in the Deals section's place, on the grid ===== */
+.o-deals .h-unavail { padding: 0; }
+.o-deals .h-unavail .h-empty { max-width: none; margin: 0; }

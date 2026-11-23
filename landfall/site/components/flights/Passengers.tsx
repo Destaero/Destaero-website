@@ -18,14 +18,21 @@
    day of the trip; passports (when the airline asks) issued by a country
    chosen from the ISO list and valid after the trip. Saved travelers come
    from /api/account/travelers; "Save this traveler" posts there.
+   Round 7: signed in, the lead traveler starts filled in from the account
+   (name, date of birth, gender, the passport's country and expiry from
+   /api/account/details), with a note and Clear; "You" leads the saved
+   travelers chips. A passport number saved in the account shows only as
+   "ending 1234": checkout sends fromAccount and the server uses the
+   sealed number, so the whole number never reaches the browser.
    Copy: landfall/content/copy.md, Passenger form (as content/copy.md).
    ===================================================================== */
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fareFor, offerTotals, registerDict, travelers, type FareId, type FlightSearch, type Offer } from '@/lib/travel/flights';
+import { airlineName, fareFor, offerTotals, registerDict, travelers, type FareId, type FlightSearch, type Offer } from '@/lib/travel/flights';
 import { COUNTRIES, isCountryCode } from '@/lib/data/countries';
-import { dayRange, fromIso, money } from '@/lib/format';
+import { dayRange, fromIso } from '@/lib/format';
+import { Money, useMoney } from '@/components/chrome/Currency';
 import { paxLine, routeTitle, travelersWord } from '@/lib/text';
 import { MQ_DESKTOP, toast, useMedia } from '@/lib/client';
 import { api } from '@/lib/api';
@@ -35,14 +42,21 @@ import Icon from '@/components/ui/Icon';
 import PriceBar from '@/components/ui/PriceBar';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, ErrorSummary, SelectField, TextField } from '@/components/ui/Field';
+import PhoneField from '@/components/ui/PhoneField';
 import { Breakdown, ExpiredDialog, ExpiryLine, TripSummary, flightBreakdown } from './parts';
 import Steps from '@/components/booking/Steps';
+import NotCharged from '@/components/booking/NotCharged';
 import { checkoutUrl, detailsUrl, flightDraftKey, moveDraft, passengersUrl, perTraveler, resultsUrl, useInView } from './trip';
+import { FareChips, FareRulesDialog } from './FareRules';
+import { bagsText } from '@/lib/travel/rules';
 
 type Kind = 'adult' | 'child' | 'infant';
 type Slot = { kind: Kind; title: string };
 /* a traveler saved to the account (GET /api/account/travelers) */
 type SavedTraveler = { id: string; title: string; given: string; family: string; bornOn: string; gender: 'f' | 'm'; type: Kind };
+/* round 7: the account holder, from the session and GET /api/account/details */
+type Me = { given: string; family: string; bornOn: string | null; gender: string | null; passport: { country: string | null; expiresOn: string | null; numberEnding: string | null } };
+type DetailsLite = { bornOn: string | null; gender: string | null; passport: Me['passport'] };
 const TITLES = ['Mr', 'Ms', 'Mrs', 'Miss', 'Dr'];
 /* the server stores titles in lower case ("mr"); the select shows them as written above */
 const titleCase = (t: string) => TITLES.find((x) => x.toLowerCase() === t.toLowerCase()) ?? '';
@@ -54,6 +68,21 @@ const normPhone = (s: string) => s.trim().replace(/[\s().\-]/g, '').replace(/^00
 const PHONE_OK = /^\+[1-9]\d{6,14}$/;
 
 const empty = (type: Kind): PassengerDraft => ({ title: '', given: '', family: '', day: '', month: '', year: '', gender: '', type, passport: '', country: '', expDay: '', expMonth: '', expYear: '', save: false });
+
+/* round 7: a traveler card filled in from the account; the account's gender only where it is one the airline takes */
+function fromAccount(me: Me, base: PassengerDraft): PassengerDraft {
+  const [y, m, d] = (me.bornOn ?? '').split('-');
+  const [ey, em, ed] = (me.passport.expiresOn ?? '').split('-');
+  return {
+    ...base, given: me.given, family: me.family, fromAccount: true,
+    ...(me.bornOn ? { day: String(+d), month: String(+m), year: y } : {}),
+    ...(me.gender === 'woman' ? { gender: 'f' as const } : me.gender === 'man' ? { gender: 'm' as const } : {}),
+    ...(me.passport.numberEnding ? { savedPassport: me.passport.numberEnding, passport: '' } : {}),
+    ...(me.passport.country ? { country: me.passport.country } : {}),
+    ...(me.passport.expiresOn ? { expDay: String(+ed), expMonth: String(+em), expYear: ey } : {})
+  };
+}
+const blank = (p: PassengerDraft) => !p.given.trim() && !p.family.trim() && !p.day && !p.year;
 
 function slotsFor(s: FlightSearch): Slot[] {
   const out: Slot[] = [];
@@ -81,8 +110,11 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
   const router = useRouter();
   const store = useStore();
   const desktop = useMedia(MQ_DESKTOP, true);
+  const m = useMoney();
   const { user } = useSession();
   const [saved, setSaved] = useState<SavedTraveler[]>([]);
+  const [me, setMe] = useState<Me | null>(null);
+  const prefilled = useRef(false);
   const slots = slotsFor(search);
   const key = flightDraftKey(initial.id);
   const [offer] = useState(initial);
@@ -95,6 +127,7 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
   const [errs, setErrs] = useState<Errs>({});
   const [version, setVersion] = useState(0);
   const [bd, setBd] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   /* other travelers' contact details: the lead's by default (kept on this page only) */
   const [own, setOwn] = useState<Record<number, { on: boolean; email: string; phone: string }>>({});
   const [expired, setExpired] = useState(false);
@@ -114,15 +147,28 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
     setAccepted(d.acceptedTotal);
   }, [store, key, slots]);
 
-  /* signed in: the lead's contact details (when still empty) and the saved travelers */
+  /* signed in: the lead's contact details (when still empty), the saved travelers and the account holder's details */
   useEffect(() => {
-    if (!user) { setSaved([]); return; }
+    if (!user) { setSaved([]); setMe(null); return; }
     setEmail((e) => e || user.email);
     setPhone((p) => p || user.phone);
     let live = true;
     api<{ travelers: SavedTraveler[] }>('/api/account/travelers').then((r) => { if (live && r.data) setSaved(r.data.travelers); });
+    api<{ details: DetailsLite }>('/api/account/details').then((r) => {
+      if (!live || !user.firstName.trim() || !user.lastName.trim()) return;
+      const d = r.data?.details;
+      setMe({ given: user.firstName.trim(), family: user.lastName.trim(), bornOn: d?.bornOn ?? null, gender: d?.gender ?? null, passport: d?.passport ?? { country: null, expiresOn: null, numberEnding: null } });
+    });
     return () => { live = false; };
   }, [user]);
+
+  /* round 7: the lead traveler from the account, once, while that card is still empty (never over a draft) */
+  useEffect(() => {
+    if (!store || !me || prefilled.current || !inited.current) return;
+    prefilled.current = true;
+    if (slots[0]?.kind !== 'adult') return;
+    setPax((list) => (list[0] && blank(list[0]) ? list.map((p, j) => (j === 0 ? fromAccount(me, p) : p)) : list));
+  }, [store, me, slots]);
 
   const listed = offerTotals(offer, fare);
   const amounts = accepted !== undefined ? offerTotals(offer, fare, accepted - listed.total) : listed;
@@ -145,11 +191,20 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
     return k === 'adult' ? `Adult: 12 or older ${out}` : k === 'child' ? `Child: 2 to 11 ${out}` : `Infant: under 2 ${last}`;
   };
   const n = travelers(search);
-  const per = `${money(perTraveler(amounts.total, search))} per traveler`;
+  const per = `${m.show(perTraveler(amounts.total, search))} per traveler`;
   const tripEnd = fromIso(search.ret || search.depart)!;
   const tripStart = fromIso(search.depart)!;
 
   const set = (i: number, patch: Partial<PassengerDraft>) => setPax((list) => list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+
+  /* "You": the account holder into the first empty adult card (or the lead's); the saved passport can be one traveler's only */
+  function fillMe() {
+    if (!me) return;
+    const i = pax.findIndex((p, j) => slots[j].kind === 'adult' && blank(p));
+    const at = i > -1 ? i : 0;
+    setPax((list) => list.map((p, j) => (j === at ? fromAccount(me, { ...empty('adult'), title: p.title, save: p.save }) : p.savedPassport ? { ...p, savedPassport: undefined } : p)));
+    toast('Your details added');
+  }
 
   function fillSaved(t: SavedTraveler) {
     const i = pax.findIndex((p, j) => slots[j].kind === t.type && !p.given.trim() && !p.family.trim());
@@ -191,11 +246,14 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
       if (!p.gender) add(id('gender-f'), 'Choose the gender shown on the passport.');
       if (i === 0) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) add('p0-email', 'Enter an email address like name@example.com.');
-        if (!PHONE_OK.test(normPhone(phone))) add('p0-phone', 'Enter a phone number with its country code, starting with +.');
+        if (!phone.trim()) add('p0-phone', 'Enter a phone number.');
+        else if (!PHONE_OK.test(normPhone(phone))) add('p0-phone', 'Check the phone number and the country code.');
       }
       if (offer.passport) {
         const num = (p.passport || '').replace(/\s/g, '');
-        if (!num) add(id('passport'), 'Enter the passport number.');
+        /* a passport saved in the account has its number on the server */
+        if (p.savedPassport) { /* nothing to check in the browser */ }
+        else if (!num) add(id('passport'), 'Enter the passport number.');
         else if (!/^[A-Za-z0-9]{5,20}$/.test(num)) add(id('passport'), 'Enter the passport number with letters and digits only.');
         if (!p.country) add(id('country'), 'Choose the country that issued the passport.');
         else if (!isCountryCode(p.country)) add(id('country'), 'Choose the country that issued the passport from the list.');
@@ -258,16 +316,24 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
       <div className="l-split">
         <div className="f-pax__main">
           <header className="f-pax__head">
-            <h1 className="t-display t-h1">Who’s flying?</h1>
+            <h1 className="t-page">Who’s flying?</h1>
             <p className="t-body t-muted">Enter each name exactly as it appears on the passport or ID that person will travel with. The airline checks them at the airport.</p>
-            {bags.length > 0 && <p className="bk-bags t-small"><Icon name="bag" size="sm" /><span><b>Bags with {fareName}:</b> {bags.join(', ')}</span></p>}
+            {/* round 6 (FARES): the fare's bags with their weights, and its full rules one tap away */}
+            {fareInfo.rules ? (
+              <div className="bk-bags fr-sum">
+                <p className="t-small"><b>In your {fareName} fare</b><span className="sr-only">. {bagsText(fareInfo.rules, airlineName(fareInfo.rules.carrier))}</span></p>
+                <FareChips rules={fareInfo.rules} label={`In the ${fareName} fare`} />
+                <button type="button" className="a-textbtn fr-open" aria-haspopup="dialog" onClick={() => setRulesOpen(true)}>See the full fare rules</button>
+              </div>
+            ) : bags.length > 0 && <p className="bk-bags t-small"><Icon name="bag" size="sm" /><span><b>Bags with {fareName}:</b> {bags.join(', ')}</span></p>}
           </header>
           <form id="f-pax-form" className="f-pax__form" noValidate onSubmit={onSubmit}>
             <ErrorSummary title={`Check ${summary.length} ${summary.length === 1 ? 'detail' : 'details'} before you continue`} errors={summary} version={version} />
-            {user && saved.length > 0 && (
+            {user && (saved.length > 0 || me) && (
               <div className="f-saved">
                 <p className="t-small t-muted" id="f-saved-label">Saved travelers</p>
                 <div className="f-saved__chips" role="group" aria-labelledby="f-saved-label">
+                  {me && <button type="button" className="a-chip" onClick={fillMe} aria-label={`Fill in your own details, ${me.given} ${me.family}`}><Icon name="user" />{me.given} {me.family} (you)</button>}
                   {saved.map((t) => <button type="button" className="a-chip" key={t.id} onClick={() => fillSaved(t)} aria-label={`Fill in ${t.given} ${t.family}’s details`}><Icon name="user" />{t.given} {t.family}</button>)}
                 </div>
               </div>
@@ -279,6 +345,11 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
               return (
                 <fieldset className="m-card f-trav" key={i}>
                   <legend className="f-trav__title t-title">{slots[i].title}</legend>
+                  {p.fromAccount && (
+                    <p className="f-mine t-small"><Icon name="user" size="sm" /><span>Filled in from your account. Check it matches the passport.</span>
+                      <button type="button" className="a-textbtn" onClick={() => set(i, { ...empty(slots[i].kind), fromAccount: false, savedPassport: undefined })} aria-label={`Clear ${slots[i].title.split(',')[0]}’s details`}>Clear</button>
+                    </p>
+                  )}
                   <div className="m-field__row -two">
                     <SelectField label="Title" id={id('title')} value={p.title} onChange={(e) => set(i, { title: e.target.value })} error={err(id('title'))} autoComplete={i === 0 ? 'honorific-prefix' : 'off'}>
                       <option value="" />
@@ -316,7 +387,7 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
                   {i === 0 && (
                     <div className="m-field__row -two">
                       <TextField label="Email" type="email" id="p0-email" hint="We’ll send the confirmation and any changes to this booking here." value={email} onChange={(e) => setEmail(e.target.value)} error={err('p0-email')} autoComplete="email" />
-                      <TextField label="Phone" type="tel" id="p0-phone" hint="Include the country code, for example +1." value={phone} onChange={(e) => setPhone(e.target.value)} error={err('p0-phone')} autoComplete="tel" />
+                      <PhoneField label="Phone" id="p0-phone" hint="The airline may use it if they need to reach you about your flight." value={phone} onChange={setPhone} error={err('p0-phone')} autoComplete="tel" />
                     </div>
                   )}
                   {i > 0 && slots[i].kind !== 'infant' && (
@@ -325,17 +396,18 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
                       {own[i]?.on === false && (
                         <div className="m-field__row -two">
                           <TextField label="Email" optional type="email" id={id('email')} value={own[i].email} onChange={(e) => setOwn((o) => ({ ...o, [i]: { ...o[i], email: e.target.value } }))} autoComplete="off" />
-                          <TextField label="Phone" optional type="tel" id={id('phone')} hint="Include the country code, for example +1." value={own[i].phone} onChange={(e) => setOwn((o) => ({ ...o, [i]: { ...o[i], phone: e.target.value } }))} autoComplete="off" />
+                          <PhoneField label="Phone" optional id={id('phone')} value={own[i].phone} onChange={(v) => setOwn((o) => ({ ...o, [i]: { ...o[i], phone: v } }))} autoComplete="off" />
                         </div>
                       )}
                     </div>
                   )}
                   {!offer.passport && (
-                    <details className="bk-disclose" open={!!(p.passport || p.country || p.expYear) || undefined}>
+                    <details className="bk-disclose" open={!!(p.passport || p.savedPassport || p.country || p.expYear) || undefined}>
                       <summary className="bk-disclose__sum"><span>Passport details</span><span className="t-small t-muted">Optional. Add them now or before you check in</span><Icon name="chev-d" size="sm" /></summary>
                       <div className="bk-disclose__body">
+                        {p.savedPassport && <SavedPassport id={id('passport')} ending={p.savedPassport} onChange={() => set(i, { savedPassport: undefined, passport: '' })} />}
                         <div className="m-field__row -two">
-                          <TextField label="Passport number" optional id={id('passport')} value={p.passport} onChange={(e) => set(i, { passport: e.target.value })} autoComplete="off" />
+                          {!p.savedPassport && <TextField label="Passport number" optional id={id('passport')} value={p.passport} onChange={(e) => set(i, { passport: e.target.value })} autoComplete="off" />}
                           <SelectField label="Issuing country" optional id={id('country')} value={p.country ?? ''} onChange={(e) => set(i, { country: e.target.value })} autoComplete="off">
                             <option value="" />
                             {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
@@ -355,8 +427,9 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
                   {offer.passport && (
                     <div className="f-passport">
                       <p className="t-small t-muted">This airline asks for passport details when you book.</p>
+                      {p.savedPassport && <SavedPassport id={id('passport')} ending={p.savedPassport} onChange={() => set(i, { savedPassport: undefined, passport: '' })} />}
                       <div className="m-field__row -two">
-                        <TextField label="Passport number" id={id('passport')} value={p.passport} onChange={(e) => set(i, { passport: e.target.value })} error={err(id('passport'))} autoComplete="off" />
+                        {!p.savedPassport && <TextField label="Passport number" id={id('passport')} value={p.passport} onChange={(e) => set(i, { passport: e.target.value })} error={err(id('passport'))} autoComplete="off" />}
                         <SelectField label="Issuing country" id={id('country')} value={p.country ?? ''} onChange={(e) => set(i, { country: e.target.value })} error={err(id('country'))} autoComplete="off">
                           <option value="" />
                           {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
@@ -378,7 +451,10 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
               );
             })}
             <div className="f-pax__submit">
-              <Button type="submit" large arrow>Continue to payment</Button>
+              <div className="bk-go">
+                <Button type="submit" large arrow>Continue to payment</Button>
+                <NotCharged />
+              </div>
             </div>
           </form>
         </div>
@@ -392,13 +468,30 @@ export default function Passengers({ offer: initial, search, fare }: { offer: Of
       </div>
       {!desktop && (
         <div className={`f-bar${summaryInView ? ' is-off' : ''}`} inert={summaryInView || undefined}>
-          <PriceBar total={`${money(amounts.total)} total`} sub={per} note="taxes and fees included" onTotal={() => setBd(true)}
-            totalLabel={`${money(amounts.total)} total for ${travelersWord(n)}. See price breakdown`}
+          <PriceBar total={<><Money cents={amounts.total} /> total</>} sub={per} note="taxes and fees included" onTotal={() => setBd(true)}
+            pay={m.isUsd ? undefined : `You pay ${m.usd(amounts.total)}`}
+            totalLabel={`${m.label(amounts.total)} total for ${travelersWord(n)}. See price breakdown`}
             action={<Button type="submit" form="f-pax-form">Continue</Button>} />
         </div>
       )}
       <Breakdown open={bd} onClose={() => setBd(false)} data={flightBreakdown(amounts, search, per)} />
+      {fareInfo.rules && <FareRulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} title={`${fareName} fare rules`} rules={fareInfo.rules} slices={offer.slices} offer={offer} fare={fareInfo.id} />}
       <ExpiredDialog open={expired} onRefresh={onRefresh} backHref={resultsUrl(search)} busy={refreshing} />
+    </div>
+  );
+}
+
+/* round 7: the passport saved in the account, a full-width row in place of the number field (the number stays on
+   the server); "Use a different passport" brings the field back */
+function SavedPassport({ id, ending, onChange }: { id: string; ending: string; onChange: () => void }) {
+  return (
+    <div className="m-field f-savedpp">
+      <p className="m-field__label" id={`${id}-label`}>Passport number</p>
+      <div className="f-savedpp__line">
+        <Icon name="lock" size="sm" />
+        <span className="f-savedpp__text t-num">Ending {ending}, saved in your account</span>
+        <button type="button" id={id} className="a-textbtn f-savedpp__change" aria-describedby={`${id}-label`} onClick={onChange}>Use a different passport</button>
+      </div>
     </div>
   );
 }

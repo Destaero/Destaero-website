@@ -29,10 +29,13 @@ const TOPICS: Record<string, { label: string; message: string }> = {
 /* POST /api/contact: stored on the server and sent to the support inbox. Success shows only when
    the server says it received the message. `website` is a honeypot: hidden from people and
    assistive technology, left empty by them, filled by bots. */
-export function ContactForm() {
+/* ?topic=help&article=<slug> (round 5, from "Was this article helpful?"): the page passes the article's title,
+   and the message starts "About the help article: <title>" */
+export function ContactForm({ article }: { article?: string }) {
   const q = useSearchParams();
-  const topicKey = q.get('topic') ?? '';
-  const topic = TOPICS[topicKey];
+  const help = q.get('topic') === 'help' && article ? { label: `the help article “${article}”`, message: `About the help article: ${article}\n\n` } : undefined;
+  const topicKey = help ? 'help' : q.get('topic') ?? '';
+  const topic = help ?? TOPICS[topicKey];
   const refParam = (q.get('ref') ?? '').toUpperCase();
   const [v, setV] = useState({ name: '', email: '', ref: REF.test(refParam) ? refParam : '', message: topic?.message ?? '' });
   const [hp, setHp] = useState('');
@@ -46,7 +49,7 @@ export function ContactForm() {
     if (!v.name.trim()) er.name = 'Enter your name.';
     if (!EMAIL.test(v.email.trim())) er.email = 'Enter an email address like name@example.com.';
     if (v.ref.trim() && !REF.test(v.ref.trim())) er.ref = 'A booking reference has 6 letters and numbers.';
-    if (!v.message.trim()) er.message = 'Write a message.';
+    if (!v.message.trim() || (help && v.message.trim() === help.message.trim())) er.message = 'Write a message.';
     else if (v.message.length > 5000) er.message = 'Keep your message under 5,000 characters.';
     setErrors(er);
     const first = ['name', 'email', 'ref', 'message'].find((k) => er[k]);
@@ -97,7 +100,7 @@ export function Lost({ title, line, actions }: { title: string; line: ReactNode;
   return (
     <div className="x-lost">
       <div className="x-lost__hero">
-        <Photo name="pages/quay-colunas" alt="" box={false} priority sizes="(min-aspect-ratio: 3/2) 100vw, 90vh" />
+        <Photo name="pages/window-wing-coast" alt="" box={false} priority sizes="(min-aspect-ratio: 3/2) 100vw, 90vh" />
         <div className="x-lost__scrim" aria-hidden="true" />
         <div className="x-lost__text">
           <h1 className="t-display t-h1">{title}</h1>
@@ -113,12 +116,12 @@ export function Lost({ title, line, actions }: { title: string; line: ReactNode;
 }
 
 export function NotFoundBody() {
-  return <Lost title="We couldn’t find that page" line="The link may be broken, or the page may have moved. Search again below, or go back to the home page."
+  return <Lost title="We couldn’t find that page" line="The link may be broken, or the page may have moved. Start a new search below."
     actions={<Link prefetch={false} className="a-link" href="/">Go to the home page</Link>} />;
 }
 
 export function ErrorBody({ retry }: { retry: () => void }) {
-  return <Lost title="Something went wrong on our side" line={<>Please try again in a moment. If you were paying, check My bookings or your email first, so you don’t book twice.</>}
-    actions={<><Button onClick={retry} arrow>Try again</Button><Link prefetch={false} className="a-link" href="/bookings">Go to My bookings</Link></>} />;
+  return <Lost title="Something went wrong on our side" line={<>Try again in a moment. If you were paying, check Trips or your email first, so you don’t book twice.</>}
+    actions={<><Button onClick={retry} arrow>Try again</Button><Link prefetch={false} className="a-link" href="/bookings">Go to your trips</Link></>} />;
 }
 

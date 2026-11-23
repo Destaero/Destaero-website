@@ -6,13 +6,14 @@
    (plumbing.md item 12). A property type link with no city asks for a
    destination (a supplier searches one city at a time).
    components/hotels/Results.tsx runs the search (/api/hotels/search).
-   Copy: landfall/content/copy.md, Hotels, Results.
+   Copy: landfall/content/copy.md, Stays, Results.
    ===================================================================== */
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { cityById, parseStaySearch, stayQuery } from '@/lib/travel/hotels';
 import CompactSearch from '@/components/search/CompactSearch';
 import Results from '@/components/hotels/Results';
+import { staysOpen } from '@/server/env';
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -21,8 +22,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const city = parsed ? cityById(parsed.search.place)?.name : null;
   if (!city) return { title: 'Stays' };
   return {
-    title: `Hotels in ${city}`,
-    description: `Compare hotels in ${city} by price per night, area and cancellation terms, with taxes and fees in every total.`
+    title: `Stays in ${city}`,
+    description: `Compare stays in ${city} by price per night, area and cancellation terms, with the whole stay priced up front.`
   };
 }
 
@@ -43,7 +44,7 @@ export default async function HotelsPage({ searchParams }: Props) {
   return (
     <div className="t-page -search t-hotels">
       {parsed.search.place ? <CompactSearch stays={parsed.search} dateless={!dated} /> : <CompactSearch />}
-      <Results search={parsed.search} dated={dated} typeOnly={typeOnly} />
+      <Results search={parsed.search} dated={dated} typeOnly={typeOnly} open={(() => { try { return staysOpen(); } catch { return false; } })()} />
     </div>
   );
 }

@@ -32,3 +32,10 @@ yarn-error.log*
 Thumbs.db
 desktop.ini
 *.swp
+
+# Screenshots, research captures and raw font files: kept out of the public repo
+/landfall/build/*-shots/
+/landfall/build/shots/
+/landfall/references/r4/
+/landfall/references/r5/
+/fonts/Graphik*/

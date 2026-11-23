@@ -2,7 +2,8 @@
    Landfall (working name, a placeholder): buttons (Varun V9)
    Pills, sentence case, a small arrow, the quiet hover in global.css.
    variant: 'primary' (navy, on light grounds), 'bright' (on navy),
-   'ghost' (secondary, and on photos). inner: inside a search surface
+   'ghost' (on photos), 'outline' (the quiet action on light grounds,
+   round 5). inner: inside a search surface
    (keeps the 12px radius, ruling 5). block: full width. arrow: the
    small arrow after the label. ButtonLink takes href (next/link for
    internal paths); Button is a <button type="button"> unless type is set.
@@ -12,7 +13,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import Icon from './Icon';
 import type { IconName } from '@/components/chrome/Sprite';
 
-type Common = { variant?: 'primary' | 'bright' | 'ghost'; inner?: boolean; block?: boolean; large?: boolean; arrow?: boolean; icon?: IconName; className?: string; children: ReactNode };
+type Common = { variant?: 'primary' | 'bright' | 'ghost' | 'outline'; inner?: boolean; block?: boolean; large?: boolean; arrow?: boolean; icon?: IconName; className?: string; children: ReactNode };
 
 export function buttonClass({ variant = 'primary', inner, block, large, className }: Omit<Common, 'children'>): string {
   return ['a-button', variant !== 'primary' ? `-${variant}` : '', inner ? '-inner' : '', block ? '-block' : '', large ? '-lg' : '', className || ''].filter(Boolean).join(' ');

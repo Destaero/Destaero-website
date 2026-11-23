@@ -6,12 +6,16 @@
      on Pay). Cards only, manual capture, as the server's PaymentIntent.
    - PaymentFields: the card fields themselves (number, expiry, CVC and
      the billing country and postcode Stripe asks for), or a notice when
-     no publishable key is configured.
+     no publishable key is configured (traveler wording; the cause is
+     logged on the server by app/checkout/page.tsx).
    Colours, radius and type are the role values of app/styles/tokens.css
    for each palette, written out because Stripe's fields live in an
-   iframe that can't read the site's CSS variables. Albert Sans can't
-   load inside that iframe either, so the fields fall back to Helvetica
-   or Arial; keep these values in step with tokens.css.
+   iframe that can't read the site's CSS variables; keep these values in
+   step with tokens.css. The site's own font files can't reach that
+   iframe, so Stripe loads the sans itself through STRIPE_FONTS (Host
+   Grotesk from Google Fonts; the site's CSP is unchanged, the request
+   comes from Stripe's frame). Host Grotesk stays here by Varun's ruling
+   (round 5); only the colours follow the round-5 palette (refine-r5.md 3.2).
    ===================================================================== */
 import type { ReactNode } from 'react';
 import { Elements, PaymentElement } from '@stripe/react-stripe-js';
@@ -19,11 +23,15 @@ import type { Appearance, StripeElementsOptionsMode } from '@stripe/stripe-js';
 import { getStripe, stripeConfigured } from '@/lib/stripe-client';
 import { PALETTE, type Palette } from '@/lib/palette';
 import Notice from '@/components/ui/Notice';
+import Icon from '@/components/ui/Icon';
 
 const TOKENS: Record<Palette, { ink: string; muted: string; surface: string; field: string; focus: string; error: string; tint: string }> = {
-  navy: { ink: '#121839', muted: '#4D5478', surface: '#FFFFFF', field: '#8085A6', focus: '#16225A', error: '#B3261E', tint: '#E6F6F8' },
+  navy: { ink: '#111A3E', muted: '#525A70', surface: '#FFFFFF', field: '#868DA3', focus: '#1A5FD6', error: '#B3261E', tint: '#EBF2FE' },
   harbour: { ink: '#0A2A3C', muted: '#46606F', surface: '#FFFFFF', field: '#7E95A3', focus: '#C2410C', error: '#B3261E', tint: '#EAF6FB' }
 };
+
+/* the sans inside Stripe's iframe (refine-r4.md 9.3) */
+const STRIPE_FONTS: StripeElementsOptionsMode['fonts'] = [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&display=swap' }];
 
 export function stripeAppearance(p: Palette = PALETTE): Appearance {
   const t = TOKENS[p];
@@ -35,7 +43,7 @@ export function stripeAppearance(p: Palette = PALETTE): Appearance {
       colorTextSecondary: t.muted,
       colorBackground: t.surface,
       colorDanger: t.error,
-      fontFamily: '"Albert Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      fontFamily: '"Host Grotesk", "Helvetica Neue", Arial, sans-serif',
       fontSizeBase: '16px',
       spacingUnit: '4px',
       borderRadius: '8px'
@@ -59,16 +67,32 @@ export function PaymentProvider({ amount, currency, children }: { amount: number
     captureMethod: 'manual',
     allowedPaymentMethodTypes: ['card'],
     appearance: stripeAppearance(),
+    fonts: STRIPE_FONTS,
     locale: 'en'
   };
   return <Elements stripe={getStripe()} options={options}>{children}</Elements>;
 }
 
+/* round 7: the test card, in place of Stripe's fields while Stripe has no keys and every booking is a test booking
+   (server/env.ts testPayments). Nothing to type: Pay books a test booking and nothing is charged anywhere. */
+export function TestCard() {
+  return (
+    <div className="pay-test">
+      <div className="pay-test__row">
+        <span className="pay-test__card" aria-hidden="true"><span className="pay-test__chip" /><span className="pay-test__num t-num">4242</span></span>
+        <span className="pay-test__name"><b>Test card ending 4242</b><span className="t-small t-muted">Selected for this booking</span></span>
+        <Icon name="check" className="pay-test__tick" />
+      </div>
+      <p className="t-small pay-test__note"><b>Test mode.</b> Card payments aren’t connected yet, so this booking is paid with a test card. No real money is taken and no real ticket or room is booked.</p>
+    </div>
+  );
+}
+
 export function PaymentFields({ disabled, onReady }: { disabled?: boolean; onReady?: () => void }) {
   if (!stripeConfigured()) {
     return (
-      <Notice tone="warn" title="Payments aren’t configured yet">
-        <p>Card payments need the site’s Stripe keys. Nothing can be booked until they’re added.</p>
+      <Notice tone="warn" title="Card payments are unavailable right now">
+        <p>Nothing has been charged. Try again in a little while.</p>
       </Notice>
     );
   }

@@ -19,8 +19,9 @@
      search knows, so every link returns results.
    City figures (region, flight time, return from, typical return, who
    flies) are content/mock-catalogue.md section 1, word for word. "Usual"
-   is always the catalogue's typical price for the same route or hotel
-   over the last 30 days; nothing here invents one for a flight.
+   is always the catalogue's fixed typical price for the same route or
+   hotel (demo figures until the client's deals arrive); nothing here
+   invents one for a flight.
    Deals: content/mock-catalogue.md section 5, word for word. Fares count
    as a deal only at 12% or more below the route's typical return; hotels
    only through the 18 lower rates in LOWER_RATES (weekend, weeknight,
@@ -35,8 +36,6 @@ import { GEO } from '@/lib/mock/geo';
 import { CITIES } from '@/lib/data/places';
 import * as destinationData from '@/lib/data/destinations';
 import { CITY_PHOTOS } from '@/lib/data/destinations';
-import * as hotelPhotoPool from '@/lib/mock/hotel-photos';
-import { AIRLINES } from '@/lib/mock/flights';
 
 export type Mode = 'flights' | 'hotels';
 export type Region4 = 'Europe' | 'Americas' | 'Asia and Pacific' | 'Africa and Middle East';
@@ -102,13 +101,52 @@ const HOTEL_FACTS: Record<string, { score: number; reviews: number; type: string
 export type { RateKind } from '@/lib/mock/hotels';
 const FARE_RULE = 0.12;   /* a fare is a deal at 12% or more below the route's typical return */
 export const PROPERTY_TYPES = ['Hotel', 'Boutique hotel', 'Guesthouse', 'Apartment', 'Aparthotel', 'Resort'] as const;
+/* the order on the home page's property-type tiles (refine-r5.md 9.6). Round 6 (Varun: "remove the boutique
+   hotels to increase the card sizes"): five tiles; boutique hotels stay a type in the catalogue and the filters */
+const TYPE_ORDER = ['Hotel', 'Resort', 'Apartment', 'Guesthouse', 'Aparthotel'];
 export const TYPE_PLURAL: Record<string, string> = { Hotel: 'Hotels', 'Boutique hotel': 'Boutique hotels', Guesthouse: 'Guesthouses', Apartment: 'Apartments', Aparthotel: 'Aparthotels', Resort: 'Resorts' };
 
 export type HomeHotel = {
   id: string; name: string; city: string; cityName: string; area: string; stars: number; type: string;
   score: number | null; reviews: number | null; nightly: number; usual: number | null; free: boolean; breakfast: boolean; photo: Photo | null;
+  /* own: the photo is the hotel's own (the eight original hotels); otherwise withLeads() gives each rail its leads */
+  own: boolean;
   freeFrom: number | null; breakfastFrom: number | null; breakfastFree: number | null;
 };
+/* ---------- stay card leads (refine-r5.md 11.3) ----------
+   A catalogue hotel without its own photos leads with a property photo, never its city's water. The pool
+   is picked by property type; within one rail no photo repeats (round robin over the rail's order, skipping
+   photos used already). The stays/ files arrive with the round-5 photography (WP5) and join by themselves
+   once they are in the manifest; until then the existing rooms and views carry every type. */
+const STAY_POOL: { name: string; types: string[] }[] = [
+  { name: 'stays/room-balcony-trees', types: ['Hotel', 'Boutique hotel', 'Guesthouse'] },
+  { name: 'stays/room-white-bed', types: ['Hotel', 'Boutique hotel', 'Aparthotel'] },
+  { name: 'stays/resort-palm-pool', types: ['Resort'] },
+  { name: 'stays/pool-turquoise-sea', types: ['Resort'] },
+  { name: 'stays/apartment-kitchen-shelves', types: ['Apartment', 'Aparthotel'] },
+  ...['hotels/cl-suite-bridge-view', 'hotels/cl-window-river', 'hotels/hk-skytree-window', 'hotels/hh-rooftop-view', 'hotels/pq-courtyard', 'hotels/lr-double', 'hotels/lr-triple', 'hotels/cv-twin']
+    .map((name) => ({ name, types: ['Hotel', 'Boutique hotel', 'Guesthouse', 'Aparthotel'] }))
+];
+function poolFor(type: string): string[] {
+  const mine = STAY_POOL.filter((p) => p.types.includes(type) && has(p.name)).map((p) => p.name);
+  /* a type with no photo of its own kind yet (Resort, Apartment before WP5) takes the rooms and views */
+  return mine.length ? mine : STAY_POOL.filter((p) => has(p.name)).map((p) => p.name);
+}
+/* the leads for one rail, in its order: own photos first, then the pool without repeats */
+export function withLeads<T extends HomeHotel>(list: T[]): T[] {
+  const used = new Set(list.filter((h) => h.own && h.photo).map((h) => h.photo!.name));
+  let turn = 0;
+  return list.map((h) => {
+    if (h.own && h.photo) return h;
+    const pool = poolFor(h.type);
+    if (!pool.length) return h;
+    const start = turn++ % pool.length;
+    const order = [...pool.slice(start), ...pool.slice(0, start)];
+    const name = order.find((n) => !used.has(n)) ?? order[0];
+    used.add(name);
+    return { ...h, photo: { name, alt: '' } };
+  });
+}
 type AnyHotel = (typeof HOTELS)[number] & Record<string, unknown>;
 const num = (...v: unknown[]) => { for (const x of v) if (typeof x === 'number' && Number.isFinite(x)) return x; return null; };
 const str = (...v: unknown[]) => { for (const x of v) if (typeof x === 'string' && x) return x; return null; };
@@ -123,20 +161,18 @@ function homeHotel(h: AnyHotel): HomeHotel | null {
   const plans = rooms.flatMap((r) => (r.plans && r.plans.length ? r.plans : [{ nightly: r.nightly, refundable: r.refundable, breakfast: r.breakfast }]))
     .map((p) => ({ ...p, usd: Math.round(p.nightly > 2000 ? p.nightly / 100 : p.nightly) }));
   const low = (list: typeof plans) => (list.length ? Math.min(...list.map((p) => p.usd)) : null);
-  /* The place first (critic, round 3): the eight original hotels lead with their own photos; the catalogue's
-     other hotels lead with their city's water photos (Part A's and Part B's city pool), not stand-in rooms */
+  /* round 5 (refine-r5.md 11.3): the eight original hotels lead with their own photos; the catalogue's other
+     hotels lead with a property photo for their type (STAY_POOL), never their city's water */
   const city = CITIES.find((c) => c.id === h.city);
   const own = f ? (Array.isArray(h.photos) ? h.photos : []).find((p) => has(p.name)) : undefined;
-  const code = R.find((r) => r[2] === h.city)?.[1] ?? '';
-  const pool = (hotelPhotoPool as { CITY?: Record<string, { name: string; caption: string }[]> }).CITY?.[h.city] ?? [];
-  const cityPics = [...(CITY_PHOTOS[code] || []).filter((p) => p.alt), ...pool.map((p) => ({ name: p.name, alt: `${city?.name ?? ''}, ${p.caption}` }))]
-    .filter((p, i, a) => has(p.name) && a.findIndex((q) => q.name === p.name) === i);
+  const type = str(h.type, h.propertyType, f?.type) ?? 'Hotel';
+  const pool = poolFor(type);
   const hashId = [...h.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const pick = cityPics.length ? cityPics[hashId % cityPics.length] : null;
+  const pick = pool.length ? { name: pool[hashId % pool.length], alt: '' } : null;
   const ph = own ? { name: own.name, caption: own.caption } : null;
   return {
     id: h.id, name: h.name, city: h.city, cityName: city?.name ?? h.city, area: h.area, stars: h.stars,
-    type: str(h.type, h.propertyType, f?.type) ?? 'Hotel',
+    type, own: !!ph,
     score: num(h.score, h.rating, h.reviewScore, f?.score), reviews: num(h.reviews, h.reviewCount, f?.reviews),
     nightly, usual: null,
     free: plans.some((p) => p.refundable), breakfast: plans.some((p) => p.breakfast),
@@ -205,25 +241,32 @@ export const hotelsHref = (slug: string, checkin?: string, checkout?: string, ex
   checkin ? `/hotels?place=${slug}&checkin=${checkin}&checkout=${checkout}&adults=2&children=0&rooms=1${extra}` : `/hotels?place=${slug}${extra}`;
 export const hotelHref = (id: string, checkin: string, checkout: string) => `/hotels/${id}?checkin=${checkin}&checkout=${checkout}&adults=2&children=0&rooms=1`;
 
-/* the results page's airline filter (Part B: ?air=KT) */
-const airQ = (name: string) => { const code = Object.keys(AIRLINES).find((k) => AIRLINES[k].name === name); return code ? `&air=${code}` : ''; };
-
 /* ---------- what the homepage shows ---------- */
-export type FlightCard = { code: string; city: string; photo: Photo; depart: string; ret: string; fare: number; saving: number; minutes: number; stops: number; owner: string; region: Region4; weekend: boolean; href: string };
+/* usual: the route's typical return; pct: the whole share below it, floor(saving / usual * 100), 0 when not a deal */
+export type FlightCard = { code: string; city: string; photo: Photo; depart: string; ret: string; fare: number; usual: number; saving: number; pct: number; minutes: number; stops: number; owner: string; region: Region4; weekend: boolean; href: string };
 export type HotelCard = HomeHotel & { checkin: string; checkout: string; nights: number; total: number; saving: number; href: string;
-  /* deal cards only (catalogue section 5, deal card lines) */
-  deal?: { kind: RateKind; tag: string; usualNightly: number; reason: string } };
+  /* deal cards only (catalogue section 5, deal card lines); pct: the lower rate's share off the usual nightly rate */
+  deal?: { kind: RateKind; tag: string; usualNightly: number; reason: string; pct: number } };
+/* the promo banner (refine-r5.md 9.3): computed from the deals, never typed */
+export type PromoStats = {
+  flights: { maxPct: number; routes: number; top: FlightCard } | null;
+  stays: { maxPct: number; stays: number; top: HotelCard; kinds: RateKind[] } | null;
+};
 
-export function homeData(now = new Date()) {
+/* hotelPages: the catalogue's hotels have their own pages only on the simulated supplier. On Duffel
+   they don't exist, so each hotel card opens its city's stays search for the same dates instead. */
+export function homeData(now = new Date(), { hotelPages = true }: { hotelPages?: boolean } = {}) {
   const dd = dealDates(now);
+  const stayHref = (h: { id: string; city: string }, checkin: string, checkout: string) =>
+    hotelPages ? hotelHref(h.id, checkin, checkout) : hotelsHref(h.city, checkin, checkout);
   const photoCities = HOME_CITIES.filter((c) => c.flies && c.photos.length);
   const flightCard = (c: HomeCity, dep = dd.depart, ret = dd.ret, photoIdx = 0): FlightCard => ({
-    code: c.code, city: c.name, photo: c.photos[Math.min(photoIdx, c.photos.length - 1)], depart: dep, ret, fare: c.fare, saving: fareDeal(c) ? c.saving : 0,
-    minutes: c.minutes, stops: c.stops, owner: c.owner, region: c.region, weekend: c.minutes <= 240, href: flightHref(c.code, dep, ret)
+    code: c.code, city: c.name, photo: c.photos[Math.min(photoIdx, c.photos.length - 1)], depart: dep, ret, fare: c.fare, usual: c.usual,
+    saving: fareDeal(c) ? c.saving : 0, pct: fareDeal(c) ? Math.floor(c.saving / c.usual * 100) : 0, minutes: c.minutes, stops: c.stops, owner: c.owner, region: c.region, weekend: c.minutes <= 240, href: flightHref(c.code, dep, ret)
   });
   const hotelCard = (h: HomeHotel, nights = 4): HotelCard => ({
     ...h, checkin: dd.checkin, checkout: nights === 4 ? dd.checkout : isoOf(plusDays(new Date(dd.checkin + 'T00:00'), nights)), nights,
-    total: h.nightly * nights, saving: h.usual ? (h.usual - h.nightly) * nights : 0, href: hotelHref(h.id, dd.checkin, dd.checkout)
+    total: h.nightly * nights, saving: h.usual ? (h.usual - h.nightly) * nights : 0, href: stayHref(h, dd.checkin, dd.checkout)
   });
 
   /* Deals, flights: only routes whose lowest return is 12% or more below the typical return, biggest share first */
@@ -254,11 +297,13 @@ export function homeData(now = new Date()) {
       : r.kind === 'weeknight' ? `Lower rate on Sunday to Thursday nights until ${shortDay(dd.weekEnd)}`
       : r.kind === 'long' ? 'Lower rate when you stay 4 nights or more' : `Lower rate on every night in ${dd.monthName}`;
     return { ...h, nightly: price, checkin, checkout, nights, total: price * nights, saving: (h.nightly - price) * nights,
-      href: hotelHref(h.id, checkin, checkout), deal: { kind: r.kind, tag, usualNightly: h.nightly, reason } };
+      href: stayHref(h, checkin, checkout), deal: { kind: r.kind, tag, usualNightly: h.nightly, reason, pct: r.pct } };
   };
   const ranked = withPhoto.map(dealCard).filter((h): h is HotelCard => !!h).sort((a, b) => b.saving / (b.total + b.saving) - a.saving / (a.total + a.saving));
-  const hotelDeals: HotelCard[] = [];
-  while (ranked.length) { const i = ranked.findIndex((h) => h.city !== hotelDeals[hotelDeals.length - 1]?.city); hotelDeals.push(ranked.splice(i < 0 ? 0 : i, 1)[0]); }
+  const dealOrder: HotelCard[] = [];
+  while (ranked.length) { const i = ranked.findIndex((h) => h.city !== dealOrder[dealOrder.length - 1]?.city); dealOrder.push(ranked.splice(i < 0 ? 0 : i, 1)[0]); }
+  /* the rail shows 10: their leads are given in that order, so no photo repeats inside it */
+  const hotelDeals = withLeads(dealOrder.slice(0, 10));
   /* Banners: Lisbon's weekend rate (banner line 1) and breakfast included in Tokyo (banner line 6) */
   const lisWeekend = hotelDeals.filter((h) => h.city === 'lisbon' && h.deal?.kind === 'weekend').sort((a, b) => a.nightly - b.nightly)[0] || null;
   const tokyoBreakfast = HOME_HOTELS.filter((h) => h.city === 'tokyo' && h.breakfastFrom);
@@ -267,52 +312,62 @@ export function homeData(now = new Date()) {
     tokyo: tokyoBreakfast.length ? { count: tokyoBreakfast.length, price: Math.min(...tokyoBreakfast.map((h) => h.breakfastFrom as number)), checkin: dd.checkin, checkout: dd.checkout } : null
   };
 
-  /* Recommended, first visit: warm water cities for a winter trip, leaving out the banner cities and the first 4 deal cards */
-  const avoidF = new Set([flightBanners.large.code, flightBanners.small.code, ...flightDeals.slice(0, 4).map((d) => d.code)]);
-  const WARM = ['MEX', 'CPT', 'JFK', 'FCO', 'HND', 'LIS', 'SIN', 'SYD', 'BKK', 'MIA', 'CUN', 'RAK', 'BCN', 'ATH'];
+  /* Recommended, first visit: somewhere warm in the weeks ahead. Round 5 (refine-r5.md 11.1, no photo twice
+     on one page): the cities on the deal banners, in the deal rail and in Trending destinations come last, so
+     the rail's photos are its own. The dusk photos (Mexico City, Los Angeles) sit four cards apart. */
+  const avoidF = new Set([flightBanners.large.code, flightBanners.small.code, ...flightDeals.map((d) => d.code), 'LIS', 'JFK', 'FCO', 'HND', 'CPT']);
+  const WARM = ['MIA', 'CUN', 'MEX', 'SYD', 'GIG', 'DXB', 'NBO', 'LAX', 'BKK', 'SIN', 'RAK', 'ATH', 'BCN', 'CPT', 'JFK', 'FCO', 'HND', 'LIS'];
   const warm = WARM.map(cityByCode).filter((c): c is HomeCity => !!c && c.flies && c.photos.length > 0);
   const recoFlights = [...warm.filter((c) => !avoidF.has(c.code)), ...warm.filter((c) => avoidF.has(c.code))]
-    .map((c, i) => flightCard(c, i % 2 ? dd.alt1 : dd.alt2, i % 2 ? dd.alt1r : dd.alt2r, c.photos.length - 1)).slice(0, 8);
+    .map((c, i) => flightCard(c, i % 2 ? dd.alt1 : dd.alt2, i % 2 ? dd.alt1r : dd.alt2r, 0)).slice(0, 8);
   const avoidH = new Set(hotelDeals.slice(0, 4).map((h) => h.id));
   const recoHotels = [...withPhoto.filter((h) => !avoidH.has(h.id)), ...withPhoto.filter((h) => avoidH.has(h.id))]
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 8).map((h) => hotelCard(h));
+  const recoLeads = withLeads(recoHotels);
 
   /* Trending: 12 routes (cheapest per minute of flying is not a trend, so the catalogue's busiest first: short haul, then long haul) */
   const TREND = ['LIS', 'BCN', 'FCO', 'CDG', 'AMS', 'ATH', 'JFK', 'MIA', 'CPT', 'HND', 'MEX', 'SIN', 'BKK', 'SYD', 'RAK', 'DXB'];
   const trendRoutes = TREND.map(cityByCode).filter((c): c is HomeCity => !!c && c.flies && c.photos.length > 0).slice(0, 12)
     .map((c) => ({ code: c.code, city: c.name, minutes: c.minutes, stops: c.stops, airlines: c.airlines.length, fare: c.fare, photo: c.photos[0] || null, href: flightHref(c.code, dd.wkFri, dd.wkSun) }));
-  const trendStays = [...HOME_HOTELS].sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0)).slice(0, 12).map((h) => hotelCard(h));
+  const trendStays = withLeads([...HOME_HOTELS].sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0)).slice(0, 12).map((h) => hotelCard(h)));
   const topStayCities = [...new Set(trendStays.map((h) => h.city))].slice(0, 6).map((s) => ({ slug: s, name: cityBySlug(s)?.name ?? s }));
 
-  /* Property types: count and lowest rate per type, the photo of a property of that type */
-  const TYPE_PHOTO: Record<string, Photo> = {
-    /* the photo shows the type itself (critic, round 3 A2, item 4): a hotel's front, a boutique courtyard, a riad, a kitchen, a loft */
-    Hotel: { name: 'hotels/at-facade', alt: 'The front of Albergo Tre Finestre, a hotel in Rome' },
-    'Boutique hotel': { name: 'hotels/cl-courtyard', alt: 'The tiled courtyard of Casa Lanterna, a boutique hotel in Lisbon' },
-    Guesthouse: { name: 'home/marrakech-riad-pool', alt: 'A riad courtyard pool in Marrakech' },
-    Apartment: { name: 'hotels/rl-kitchen', alt: 'A studio with its own kitchen at Ribeira Lofts in Lisbon' },
-    Aparthotel: { name: 'hotels/rl-loft', alt: 'The living space of a loft at Ribeira Lofts, an aparthotel in Lisbon' },
-    Resort: { name: 'home/barcelona-sea', alt: 'The beach at Barceloneta in Barcelona' }
+  /* Property types (refine-r5.md 9.6 and 11.2): only the types in the catalogue, in the order Hotels,
+     Resorts, Apartments, Guesthouses, Aparthotels (round 6: no Boutique hotels tile; its photo,
+     types/boutique-bedroom at focus 50 55, stays in the manifest). Each tile leads with a photo of the
+     type itself; the round-5 types/ cut is used once it is in the manifest, the round-4 photo until then.
+     alt "" on the tile (its label names the type). */
+  const TYPE_PHOTO: Record<string, string[]> = {
+    Hotel: ['types/hotel-white-modern'],
+    Resort: ['types/resort-infinity-pool'],
+    Apartment: ['types/apartment-living-room'],
+    Guesthouse: ['types/guesthouse-riad-pool'],
+    Aparthotel: ['types/aparthotel-city-view']
   };
-  const types = PROPERTY_TYPES.map((t) => {
+  /* focal points checked on the cuts (WP5) */
+  const TYPE_FOCUS: Record<string, [number, number]> = { 'types/resort-infinity-pool': [50, 55], 'types/guesthouse-riad-pool': [50, 60] };
+  const types = TYPE_ORDER.map((t) => {
     const list = HOME_HOTELS.filter((h) => h.type === t);
-    const own = list.find((h) => h.photo)?.photo;
-    const photo = TYPE_PHOTO[t] && has(TYPE_PHOTO[t].name) ? TYPE_PHOTO[t] : own || null;
+    const name = (TYPE_PHOTO[t] || []).find(has);
+    const photo = name ? { name, alt: '', fx: TYPE_FOCUS[name]?.[0], fy: TYPE_FOCUS[name]?.[1] } : null;
     return { type: t, plural: TYPE_PLURAL[t], count: list.length, from: list.length ? Math.min(...list.map((h) => h.nightly)) : null, photo };
   }).filter((t) => t.count > 0 && t.photo);
 
-  /* Popular searches and the footer's popular links */
-  const popular = HOME_CITIES.filter((c) => c.flies).map((c) => ({
-    code: c.code, slug: c.slug, city: c.name, country: c.country, fare: c.fare, hotels: c.hotels, rate: c.rate,
-    /* the city's own water photo, the card's lead (null: the card shows the city without one) */
-    photo: c.photos[0]?.name ?? null,
-    routes: [
-      ...c.nonstop.map((a) => ({ text: `${a}, nonstop${a === c.owner ? `, from ${usd(c.fare)} return` : ''}`, href: `${flightHref(c.code, dd.depart, dd.ret)}&stops=0${airQ(a)}` })),
-      ...c.oneStop.map((a) => { const [n, via] = a.split(' via '); return { text: `${n}, 1 stop via ${via}${n === c.owner ? `, from ${usd(c.fare)} return` : ''}`, href: `${flightHref(c.code, dd.depart, dd.ret)}&stops=1${airQ(n)}` }; })
-    ].slice(0, 5),
-    stays: HOME_HOTELS.filter((h) => h.city === c.slug).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 5)
-      .map((h) => ({ text: `${h.name}, $${h.nightly} a night`, href: hotelHref(h.id, dd.checkin, dd.checkout) }))
-  }));
+  /* the promo banner (refine-r5.md 9.3), computed from the deals the page shows: the largest whole share below
+     the usual price, the deal that has it and how many deals there are. Shown only with something honest to
+     say: 10% or more, on 3 deals or more. */
+  const fd = flightDeals.slice(0, 10);
+  /* the deal rail leaves out the two banner cities: their deals are the banners just above it, so the Deals
+     section shows each of the fd routes once (the promo's "10 cities") and no city photo twice */
+  const flightRail = fd.filter((d) => d.code !== flightBanners.large.code && d.code !== flightBanners.small.code);
+  const fMax = fd.length ? Math.max(...fd.map((d) => d.pct)) : 0;
+  const sMax = hotelDeals.length ? Math.max(...hotelDeals.map((h) => h.deal?.pct ?? 0)) : 0;
+  const promo: PromoStats = {
+    flights: fd.length >= 3 && fMax >= 10 ? { maxPct: fMax, routes: fd.length, top: fd.find((d) => d.pct === fMax)! } : null,
+    stays: hotelDeals.length >= 3 && sMax >= 10
+      ? { maxPct: sMax, stays: hotelDeals.length, top: hotelDeals.find((h) => h.deal?.pct === sMax)!, kinds: (['weekend', 'weeknight', 'long', 'month'] as RateKind[]).filter((k) => hotelDeals.some((h) => h.deal?.kind === k)) }
+      : null
+  };
 
   const FOOT_ROUTES = ['LIS', 'JFK', 'FCO', 'HND', 'CPT', 'MEX', 'BCN', 'ATH', 'CDG', 'AMS', 'DXB', 'SIN', 'MIA', 'YYZ', 'SYD', 'LAX'];
   const footFlights = FOOT_ROUTES.map(cityByCode).filter((c): c is HomeCity => !!c && c.flies).slice(0, 12).map((c) => ({ text: `London to ${c.name}`, href: flightHref(c.code) }));
@@ -320,8 +375,8 @@ export function homeData(now = new Date()) {
   const footHotels = FOOT_STAYS.filter((s) => HOME_HOTELS.some((h) => h.city === s) && CITIES.some((c) => c.id === s)).slice(0, 12).map((s) => ({ text: cityBySlug(s)?.name ?? s, href: hotelsHref(s) }));
 
   return {
-    dates: dd, flightDeals: flightDeals.slice(0, 10), hotelDeals: hotelDeals.slice(0, 10), flightBanners, hotelBanners,
-    recoFlights, recoHotels, trendRoutes, trendStays, topStayCities, types, popular, footFlights, footHotels,
+    dates: dd, flightDeals: fd, flightRail, hotelDeals, flightBanners, hotelBanners, promo,
+    recoFlights, recoHotels: recoLeads, trendRoutes, trendStays, topStayCities, types, footFlights, footHotels,
     cities: HOME_CITIES, hotels: HOME_HOTELS.map((h) => hotelCard(h))
   };
 }

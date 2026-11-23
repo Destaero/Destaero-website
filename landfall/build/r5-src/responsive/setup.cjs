@@ -1,0 +1,36 @@
+const { chromium } = require('C:/Users/varun/node_modules/playwright');
+const fs = require('fs');
+const B = 'http://localhost:3003', DIR = __dirname + '/';
+const vis = (l) => l.locator('visible=true').first();
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  const fq = 'from=LHR&to=JFK&depart=2026-12-10&return=2026-12-17&adults=1&children=0&infants=0&cabin=economy';
+  const r = await ctx.request.get(`${B}/api/flights/search?${fq}`, { timeout: 120000 });
+  const offer = (await r.json()).data.offers[0].id;
+  const dyn = { results: `/flights?${fq}`, fare: `/flights/${offer}?fare=light`, pax: `/flights/${offer}/passengers?fare=light` };
+  await p.goto(B + dyn.fare, { waitUntil: 'load', timeout: 90000 }); await p.waitForTimeout(4000);
+  await vis(p.getByRole('button', { name: /^Continue/ }).or(p.getByRole('link', { name: /^Continue/ }))).click();
+  await p.waitForURL(/\/passengers/, { timeout: 60000 }); await p.waitForTimeout(2500);
+  dyn.pax = p.url().replace(B, '');
+  await p.locator('#p0-title').selectOption({ index: 1 });
+  await p.locator('#p0-given').fill('Alex'); await p.locator('#p0-family').fill('Tester');
+  await p.locator('#p0-day').fill('10'); await p.locator('#p0-month').fill('05'); await p.locator('#p0-year').fill('1990');
+  await p.locator('input[id$="-gender-m"]').first().check({ force: true });
+  if (await p.getByLabel('Passport number', { exact: true }).count()) await vis(p.getByLabel('Passport number', { exact: true })).fill('X1234567');
+  await vis(p.getByLabel('Email', { exact: true })).fill('alex.tester@example.com');
+  await vis(p.getByLabel('Phone', { exact: true })).fill('+447700900123');
+  await vis(p.getByRole('button', { name: /^Continue/ })).click();
+  await p.waitForURL(/\/checkout/, { timeout: 60000 });
+  dyn.checkout = p.url().replace(B, '');
+  /* sign in once */
+  await p.goto(B + '/login', { waitUntil: 'load' }); await p.waitForTimeout(1500);
+  await p.fill('#si-email', 'demo.customer@example.com'); await p.fill('#si-pw', 'Landfall-39f1aa0d!');
+  await p.click('form button[type="submit"]'); await p.waitForTimeout(6000);
+  console.log('after sign in', p.url());
+  await ctx.storageState({ path: DIR + 'state.json' });
+  fs.writeFileSync(DIR + 'dyn.json', JSON.stringify(dyn, null, 1));
+  console.log(dyn);
+  await b.close();
+})();

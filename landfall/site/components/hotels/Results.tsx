@@ -32,16 +32,21 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cityById, freeCancelUntil, leadsFor, nightsOf, roomFits, stayQuery, type StayCard, type StaySearch } from '@/lib/travel/hotels';
 import { api } from '@/lib/api';
 import { dayMonth, plural } from '@/lib/format';
+import { CurrencyNote, Money, useMoney, type MoneyApi } from '@/components/chrome/Currency';
 import { stayMeta, guestsLine } from '@/lib/text';
 import { MQ_DESKTOP, requestSearch, useMedia } from '@/lib/client';
 import { destinationPhoto } from '@/lib/data/destinations';
 import Icon from '@/components/ui/Icon';
+import Select from '@/components/ui/Select';
 import SupplyNote from '@/components/ui/SupplyNote';
 import Photo from '@/components/ui/Photo';
 import Dialog from '@/components/ui/Dialog';
 import ScoreBadge from '@/components/ui/ScoreBadge';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { PhotoSwap, StayMap, cityName, dollars0, type Pin } from './parts';
+import { setSearch } from '@/components/search/store';
+import { PhotoSwap, StayMap, cityName, type Pin } from './parts';
+import { flightsFor } from './Unavailable';
+import { SaveStay } from '@/components/ui/SaveButton';
 
 type Row = StayCard;
 type Sort = 'rec' | 'price' | 'score' | 'centre' | 'stars';
@@ -113,6 +118,7 @@ const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x
 
 /* the filter column, also the sheet's body below 1025: only the groups the results can answer */
 function Filters({ rows, f, set, rooms, nights, budgetOnly }: { rows: Row[]; f: F; set: (f: F) => void; rooms: number; nights: number; budgetOnly?: boolean }) {
+  const m = useMoney();
   const c = (patch: Partial<F>) => apply(rows, { ...f, ...patch }, rooms).length;
   const nightlies = rows.map((r) => r.nightly / rooms / 100);
   const top = Math.max(100, Math.ceil(Math.max(0, ...nightlies) / 50) * 50);
@@ -141,11 +147,11 @@ function Filters({ rows, f, set, rooms, nights, budgetOnly }: { rows: Row[]; f: 
         <legend>Your budget, per night</legend>
         <div className="h-hist" aria-hidden="true">{hist.map((n, i) => <span key={i} className={i * step >= lo && (i + 1) * step <= hi + 0.01 ? 'is-in' : ''} style={{ height: `${Math.max(6, (n / peak) * 100)}%` }} />)}</div>
         <div className="h-budget">
-          <label><span className="t-small t-muted">Min</span><input type="range" min={0} max={top} step={10} value={lo} aria-valuetext={`$${lo} per night`} onChange={(e) => { const v = Math.min(+e.target.value, hi - 10); set({ ...f, min: v > 0 ? v : null }); }} /></label>
-          <label><span className="t-small t-muted">Max</span><input type="range" min={0} max={top} step={10} value={hi} aria-valuetext={`$${hi} per night`} onChange={(e) => { const v = Math.max(+e.target.value, lo + 10); set({ ...f, max: v < top ? v : null }); }} /></label>
+          <label><span className="t-small t-muted">Min</span><input type="range" min={0} max={top} step={10} value={lo} aria-valuetext={`${m.label(lo * 100, true)} per night`} onChange={(e) => { const v = Math.min(+e.target.value, hi - 10); set({ ...f, min: v > 0 ? v : null }); }} /></label>
+          <label><span className="t-small t-muted">Max</span><input type="range" min={0} max={top} step={10} value={hi} aria-valuetext={`${m.label(hi * 100, true)} per night`} onChange={(e) => { const v = Math.max(+e.target.value, lo + 10); set({ ...f, max: v < top ? v : null }); }} /></label>
         </div>
-        <p className="h-budget__line t-num"><b>${lo} to ${hi}{f.max === null ? '+' : ''}</b> per night</p>
-        <p className="h-budget__total t-num t-muted">${(lo * nights * rooms).toLocaleString('en-US')} to ${(hi * nights * rooms).toLocaleString('en-US')} total for {plural(nights, 'night', 'nights')}</p>
+        <p className="h-budget__line t-num"><b>{m.show(lo * 100, true)} to {m.plain(hi * 100, true)}{f.max === null ? '+' : ''}</b> per night</p>
+        <p className="h-budget__total t-num t-muted">{m.show(lo * nights * rooms * 100, true)} to {m.plain(hi * nights * rooms * 100, true)} total for {plural(nights, 'night', 'nights')}</p>
       </fieldset>
       {!budgetOnly && <>
       {scored && (
@@ -206,9 +212,9 @@ function Filters({ rows, f, set, rooms, nights, budgetOnly }: { rows: Row[]; f: 
 }
 
 /* applied chips: each one removes itself */
-function applied(f: F): { key: string; label: string; off: (f: F) => F }[] {
+function applied(f: F, m: MoneyApi): { key: string; label: string; off: (f: F) => F }[] {
   const out: { key: string; label: string; off: (f: F) => F }[] = [];
-  if (f.min !== null || f.max !== null) out.push({ key: 'price', label: `$${f.min ?? 0} to $${f.max ?? 'any'} per night`, off: (x) => ({ ...x, min: null, max: null }) });
+  if (f.min !== null || f.max !== null) out.push({ key: 'price', label: `${m.label((f.min ?? 0) * 100, true)} to ${f.max !== null ? m.plain(f.max * 100, true) : `${m.isUsd ? '$' : ''}any`} per night`, off: (x) => ({ ...x, min: null, max: null }) });
   if (f.score !== null) out.push({ key: 'score', label: `Guest score ${f.score} or more`, off: (x) => ({ ...x, score: null }) });
   f.stars.forEach((s) => out.push({ key: `s${s}`, label: `${s} stars`, off: (x) => ({ ...x, stars: x.stars.filter((y) => y !== s) }) }));
   f.types.forEach((t) => out.push({ key: `t${t}`, label: t, off: (x) => ({ ...x, types: x.types.filter((y) => y !== t) }) }));
@@ -228,10 +234,13 @@ const hotelLink = (h: Row['hotel'], query: string) => {
   return `/hotels/${encodeURIComponent(h.id)}${s ? `?${s}` : ''}`;
 };
 
-type State = 'idle' | 'searching' | 'done' | 'failed';
+type State = 'idle' | 'searching' | 'done' | 'failed' | 'soon';
 
-export default function Results({ search, dated, typeOnly }: { search: StaySearch; dated: boolean; typeOnly?: string }) {
+/* open: staysOpen() from the page. FIX1: while stays can't be booked the page says so at once, under its heading,
+   with or without dates: no stays search, no map, no stays test-mode note, no "Add dates for prices" */
+export default function Results({ search, dated, typeOnly, open = true }: { search: StaySearch; dated: boolean; typeOnly?: string; open?: boolean }) {
   const desktop = useMedia(MQ_DESKTOP, true);
+  const m = useMoney();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -240,8 +249,8 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
   const query = dated ? stayQuery(search) : '';
   const nights = nightsOf(search);
   /* a supplier is searched only for real dates in a city */
-  const canSearch = dated && !anyCity;
-  const [state, setState] = useState<State>(canSearch ? 'searching' : 'idle');
+  const canSearch = open && dated && !anyCity;
+  const [state, setState] = useState<State>(!open ? 'soon' : canSearch ? 'searching' : 'idle');
   const [slow, setSlow] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const f = useMemo(() => readF(new URLSearchParams(params.toString())), [params]);
@@ -269,12 +278,12 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
     const r = await api<{ results: Row[] }>(`/api/hotels/search?${stayKey}`, { signal });
     window.clearTimeout(t);
     if (r.error?.code === 'aborted') return;
-    if (r.error) { setState('failed'); return; }
+    if (r.error) { setState(r.error.code === 'stays_not_enabled' ? 'soon' : 'failed'); return; }
     setRows(r.data.results);
     setState('done');
   }, [stayKey]);
   useEffect(() => {
-    if (!canSearch) { setState('idle'); setRows([]); return; }
+    if (!canSearch) { setState(open ? 'idle' : 'soon'); setRows([]); return; }
     const ctl = new AbortController();
     void run(ctl.signal);
     return () => ctl.abort();
@@ -287,20 +296,20 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
       : sort === 'centre' ? a.distance - b.distance : sort === 'stars' ? b.hotel.stars - a.hotel.stars || a.total - b.total : rec(b) - rec(a));
   }, [rows, f, sort, search.rooms]);
   const leads = useMemo(() => leadsFor(shown.map((r) => r.hotel)), [shown]);
-  const chips = applied(f);
+  const chips = applied(f, m);
   const draftCount = apply(rows, draft, search.rooms).length;
   const sortLabel = SORTS.find((s) => s.id === sort)!.label;
   const title = anyCity ? (typeOnly ? `${typeOnly} stays` : 'Stays') : `Stays in ${city}`;
   const place = cityById(search.place);
   const mapped = shown.filter((r) => r.hotel.lat || r.hotel.lon);
   const centre: [number, number] = place ? [place.lat, place.lng] : mapped[0] ? [mapped[0].hotel.lat, mapped[0].hotel.lon] : [38.71, -9.14];
-  const showMap = !anyCity;
+  const showMap = !anyCity && state !== 'soon';
   const hasRows = state === 'done' && rows.length > 0;
 
   const pins: Pin[] = mapped.map((r) => ({
     id: r.hotel.id, lat: r.hotel.lat, lon: r.hotel.lon,
-    label: dollars0(r.total),
-    name: `${r.hotel.name}, ${dollars0(r.total)} total for ${plural(nights, 'night', 'nights')}`,
+    label: m.show(r.total, true),
+    name: `${r.hotel.name}, ${m.label(r.total, true)} total for ${plural(nights, 'night', 'nights')}`,
     href: hotelLink(r.hotel, query)
   }));
   const photo = destinationPhoto(city || 'Lisbon');
@@ -312,18 +321,19 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
 
   const panel = (t: string, body: string, actions: React.ReactNode) => (
     <div className="m-card h-empty">
-      <Photo name={photo?.image ?? 'pages/quay-colunas'} alt="" sizes="(min-width: 1025px) 680px, 100vw" className="h-empty__photo" fx={50} fy={55} />
+      {/* FIX1: the coming-soon card points to flights, so it shows the wing photo (sharp to 3200), not the soft 1200 city one */}
+      <Photo name={state === 'soon' ? 'pages/window-wing-coast' : photo?.image ?? 'pages/quay-colunas'} alt="" sizes="(min-width: 1025px) 440px, (min-width: 641px) 45vw, 100vw" className="h-empty__photo" fx={50} fy={55} />
       <div className="h-empty__text">
-        <h2 className="t-display t-h2">{t}</h2>
-        <p className="t-lead">{body}</p>
+        <h2 className="t-section">{t}</h2>
+        <p className="t-body t-muted">{body}</p>
         <div className="h-empty__actions">{actions}</div>
       </div>
     </div>
   );
 
   return (
-    <div className={['h-results -r3', mapBig ? 'is-mapbig' : '', desktop ? '-desk' : ''].join(' ')}>
-      {desktop && (
+    <div className={['h-results -r3', mapBig ? 'is-mapbig' : '', desktop ? '-desk' : '', state === 'soon' ? '-soon' : ''].join(' ')}>
+      {desktop && state !== 'soon' && (
         <aside className="h-results__fside" aria-label={hasRows ? 'Map and filters' : 'Map'}>
           {showMap && (
             <div className="h-results__fmap">
@@ -338,9 +348,10 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
       )}
       <div className="h-results__list">
         <header className="h-results__head">
-          <h1 className="t-display t-h1">{title}</h1>
+          <h1 className="t-page">{title}</h1>
           <p className="h-results__meta">{dated ? stayMeta(search) : guestsLine(search)}</p>
-          <SupplyNote kind="hotels" />
+          <CurrencyNote />
+          {state !== 'soon' && <SupplyNote kind="hotels" />}
         </header>
 
         {!desktop && showMap && (
@@ -368,23 +379,27 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
         )}
 
         <p className="sr-only" role="status" aria-live="polite">
-          {state === 'searching' ? (slow ? 'Still looking. Some hotels take a few seconds to answer.' : 'Checking rooms and prices with hotels') : state === 'done' ? `${stays(shown.length)} found` : ''}
+          {state === 'searching' ? (slow ? 'Still looking. Some properties take a few seconds to answer.' : 'Checking rooms and prices with each property') : state === 'done' ? `${stays(shown.length)} found` : ''}
         </p>
 
         {state === 'idle' && (anyCity
-          ? panel('Choose a destination', `Hotels answer with rooms and prices for one city and exact dates. Pick where you’re going to see ${typeOnly ? `${typeOnly.toLowerCase()} stays` : 'stays'} and their prices.`,
+          ? panel('Choose a destination', `Rooms are priced one city at a time, for exact dates. Pick where you’re going to see ${typeOnly ? `${typeOnly.toLowerCase()} stays` : 'stays'} and their prices.`,
             <Button onClick={() => requestSearch('hotels', 'dest')} arrow>Choose a destination</Button>)
-          : panel(`Add dates to see stays in ${city}`, 'Hotels answer with rooms and prices for exact dates. Add yours to see every stay with its total.',
+          : panel(`Add dates to see stays in ${city}`, 'Rooms are priced for exact dates. Add yours to see every stay with its total.',
             <Button onClick={() => requestSearch('hotels', 'dates')} arrow>Add dates for prices</Button>))}
 
         {state === 'searching' && (
           <div className="h-results__cards" aria-hidden="true">
-            <p className="h-results__status">{slow ? 'Still looking. Some hotels take a few seconds to answer.' : 'Checking rooms and prices with hotels'}</p>
+            <p className="h-results__status">{slow ? 'Still looking. Some properties take a few seconds to answer.' : 'Checking rooms and prices with each property'}</p>
             {[0, 1, 2].map((k) => <div key={k} className="m-card h-skel"><span className="a-skel h-skel__photo" /><span className="h-skel__lines"><span className="a-skel" /><span className="a-skel" /><span className="a-skel" /></span></div>)}
           </div>
         )}
 
-        {state === 'failed' && panel('We couldn’t reach the hotels just now', 'Your search didn’t finish. Try again in a moment.',
+        {/* r4 fix: the supplier hasn't switched Stays on for this account, so a retry can't work */}
+        {state === 'soon' && panel('Stays are coming soon', 'You can’t book stays on Landfall yet. Flights are open now, and the price you see is what you pay.',
+          (() => { const fl = flightsFor(city || undefined, dated ? search.checkin : undefined, dated ? search.checkout : undefined, search.adults); return <ButtonLink href={fl.href} onClick={() => setSearch({ tab: 'flights' })} arrow>{fl.label}</ButtonLink>; })())}
+
+        {state === 'failed' && panel('We couldn’t check stays just now', 'Your search didn’t finish. Try again in a moment.',
           <Button onClick={() => setAttempt((a) => a + 1)} arrow>Try again</Button>)}
 
         {state === 'done' && rows.length === 0 && panel(`No rooms ${city ? `in ${city} ` : ''}for these dates`, `Every place we checked is full or doesn’t fit ${guestsLine(search).replace(/, (\d+ rooms?)$/, ' in $1')}. Try other dates or another room setup.`,
@@ -395,20 +410,20 @@ export default function Results({ search, dated, typeOnly }: { search: StaySearc
             <div className="h-results__countrow">
               <p className="h-results__count t-num">{stays(shown.length)}{shown.length !== rows.length ? ` of ${rows.length}` : ''}</p>
               {desktop && (
-                <label className="h-sort"><span>Sort</span>
-                  <span className="h-sort__box"><select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select><Icon name="chev-d" /></span>
-                </label>
+                <div className="h-sort"><span id="h-sort-stays">Sort</span>
+                  <span className="h-sort__box"><Select variant="compact" aria-labelledby="h-sort-stays" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select></span>
+                </div>
               )}
             </div>
-            <p className="h-results__note t-small t-muted">A local tourist tax, where there is one, is paid at the hotel.</p>
+            <p className="h-results__note t-small t-muted">A local tourist tax, where there is one, is paid at the property.</p>
             {shown.length === 0 ? (
               <div className="m-card h-empty -plain">
                 <div className="h-empty__text">
-                  <h2 className="t-display t-h2">No stays match</h2>
-                  <p className="t-lead">{stays(rows.length)} {rows.length === 1 ? 'matches' : 'match'} your search without these filters.</p>
+                  <h2 className="t-section">No stays match</h2>
+                  <p className="t-body t-muted">{stays(rows.length)} {rows.length === 1 ? 'matches' : 'match'} your search without these filters.</p>
                   <div className="h-empty__actions">
                     <Button onClick={() => push(NONE)}>Clear all filters</Button>
-                    {chips.length > 1 && <Button variant="ghost" onClick={() => push(chips[chips.length - 1].off(f))}>Remove {chips[chips.length - 1].label}</Button>}
+                    {chips.length > 1 && <Button variant="outline" onClick={() => push(chips[chips.length - 1].off(f))}>Remove {chips[chips.length - 1].label}</Button>}
                   </div>
                 </div>
               </div>
@@ -446,6 +461,7 @@ function ResultCard({ r, lead, search, query, active, onHover, onMap }: {
   r: Row; lead: number; search: StaySearch; query: string; active: boolean;
   onHover: (id: string | null) => void; onMap?: (id: string) => void;
 }) {
+  const m = useMoney();
   const h = r.hotel;
   const href = hotelLink(h, query);
   /* the cheapest room that fits, when the results carry rooms (Duffel's results don't until the hotel page) */
@@ -456,12 +472,13 @@ function ResultCard({ r, lead, search, query, active, onHover, onMap }: {
   return (
     <article className={['m-card h-rcard', active ? 'is-active' : ''].join(' ')} onMouseEnter={() => onHover(h.id)} onMouseLeave={() => onHover(null)}>
       <PhotoSwap photos={photos} label={`Photos of ${h.name}`} sizes="(min-width: 1025px) 240px, (min-width: 641px) 40vw, 100vw" className="h-rcard__photo" />
+      <SaveStay hotel={h} search={search} dated total={r.total} nightly={r.nightly} photo={photos[0]?.name} />
       <div className="h-rcard__body">
         <div className="h-rcard__top">
           <div>
             <h2 className="h-rcard__name"><Link prefetch={false} href={href} className="h-card__link">{h.name}</Link></h2>
             <p className="h-rcard__kind">
-              {h.stars > 0 && <span className="h-stars" role="img" aria-label={`${h.stars}-star`}>{Array.from({ length: h.stars }, (_, i) => <Icon key={i} name="star" />)}</span>}
+              {h.stars > 0 && <span className="h-stars" role="img" aria-label={`${h.stars}-star`}>{Array.from({ length: h.stars }, (_, i) => <Icon key={i} name="star-fill" />)}</span>}
               <span>{h.type ?? 'Hotel'}</span>
               {h.rooms.some((x) => x.view && WATER.test(x.view)) && <span className="h-rcard__water">Water view</span>}
             </p>
@@ -480,8 +497,8 @@ function ResultCard({ r, lead, search, query, active, onHover, onMap }: {
             {r.breakfast === true && <p className="h-rcard__incl"><Icon name="tick" />Breakfast included</p>}
           </div>
           <div className="h-rcard__price">
-            <span className="h-rcard__total t-num">{dollars0(r.total)} total</span>
-            <span className="t-small t-muted t-num">{dollars0(r.nightly)} per night, {plural(n, 'night', 'nights')}, {plural(search.adults, 'adult', 'adults')}</span>
+            <span className="h-rcard__total t-num"><Money cents={r.total} whole /> total</span>
+            <span className="t-small t-muted t-num">{m.show(r.nightly, true)} per night, {plural(n, 'night', 'nights')}, {plural(search.adults, 'adult', 'adults')}</span>
             <span className="t-small t-muted">taxes and fees included</span>
             <ButtonLink href={href} className="h-rcard__go" aria-label={`See availability at ${h.name}`}>See availability</ButtonLink>
           </div>

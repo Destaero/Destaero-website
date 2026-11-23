@@ -1,0 +1,111 @@
+/* =====================================================================
+   Landfall, round 6 (FARES): fare rules and rate terms
+   components/flights/FareRules.tsx (chips, comparison cells, the full
+   panel) and components/booking/StayTerms.tsx (the cancellation
+   timeline). States: -yes included (land family), -fee costs extra
+   (action blue), -no not part of the fare (muted), -unknown not stated
+   (muted, with the i). Tokens only; blue and cyan palette.
+   ===================================================================== */
+
+/* ---------- chips: a result card, summaries ---------- */
+.fr-chips { display: flex; flex-wrap: wrap; gap: .4rem var(--s-4); margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: 1.3rem; line-height: 1.35; }
+.fr-chips li { display: inline-flex; align-items: center; gap: .6rem; color: var(--c-ink); }
+.fr-chips li .a-svg { flex: none; color: var(--c-success); }
+.fr-chips li.-fee .a-svg { color: var(--c-action); }
+.fr-chips li.-no, .fr-chips li.-unknown { color: var(--c-muted); }
+.fr-chips li.-no .a-svg, .fr-chips li.-unknown .a-svg { color: var(--c-muted); opacity: .8; }
+
+/* ---------- comparison cells ---------- */
+.fr-cell { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr); gap: .6rem; align-items: start; margin: 0; line-height: 1.4; }
+.fr-cell__mark { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; margin-top: .05rem; border-radius: 50%; background: var(--c-success-tint); color: var(--c-success); }
+.fr-cell__mark .a-svg { width: 1.2rem; height: 1.2rem; }
+.fr-cell.-fee .fr-cell__mark { background: var(--c-tint); color: var(--c-action); }
+.fr-cell.-no .fr-cell__mark, .fr-cell.-unknown .fr-cell__mark { background: var(--c-shade); color: var(--c-muted); }
+.fr-cell.-no .fr-cell__body, .fr-cell.-unknown .fr-cell__body { color: var(--c-muted); }
+.fr-cell__body { display: grid; gap: .2rem; min-width: 0; }
+.fr-cell__sub { font-size: 1.25rem; color: var(--c-muted); }
+
+/* ---------- the full panel ---------- */
+.fr { display: grid; gap: var(--s-4); }
+.fr-sec { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
+.fr-sec__title { display: flex; align-items: center; gap: .8rem; margin: 0; font-size: 1.7rem; line-height: 1.3; font-weight: var(--fw-strong); color: var(--c-ink); }
+.fr-sec__title .a-svg { color: var(--c-navy); }
+.fr-sec__lead { margin: 0; font-size: 1.3rem; color: var(--c-muted); }
+.fr-group { display: grid; gap: var(--s-1); padding-top: var(--s-2); }
+.fr-group + .fr-group { border-top: 1px solid var(--c-line); margin-top: var(--s-1); }
+.fr-group__title { margin: 0; font-size: 1.4rem; font-weight: var(--fw-strong); color: var(--c-ink); }
+.fr-group__who { margin: var(--s-1) 0 0; font-size: 1.3rem; font-weight: var(--fw-medium); color: var(--c-muted); }
+.fr-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.fr-row { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: var(--s-2); align-items: start; }
+.fr-row__icon { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; color: var(--c-navy); }
+.fr-row.-no .fr-row__icon, .fr-row.-unknown .fr-row__icon { color: var(--c-muted); }
+.fr-row__body { display: grid; gap: .1rem; min-width: 0; line-height: 1.4; }
+.fr-row__label { font-size: 1.25rem; color: var(--c-muted); }
+.fr-row__value { display: inline-flex; align-items: flex-start; gap: .6rem; font-size: 1.5rem; font-weight: var(--fw-medium); color: var(--c-ink); }
+.fr-row.-no .fr-row__value, .fr-row.-unknown .fr-row__value { color: var(--c-muted); font-weight: var(--fw-regular, 400); }
+.fr-row__sub { font-size: 1.3rem; color: var(--c-muted); }
+.fr-dot { display: inline-grid; flex: none; place-items: center; width: 1.6rem; height: 1.6rem; margin-top: .25rem; border-radius: 50%; background: var(--c-success-tint); color: var(--c-success); }
+.fr-dot .a-svg { width: 1.1rem; height: 1.1rem; }
+.fr-dot.-fee { background: var(--c-tint); color: var(--c-action); }
+.fr-dot.-no, .fr-dot.-unknown { background: var(--c-shade); color: var(--c-muted); }
+.fr-state { display: inline-flex; align-items: center; justify-self: start; gap: .6rem; min-height: 3rem; margin: 0; padding: .3rem 1.2rem; border-radius: var(--r-pill); background: var(--c-success-tint); color: var(--c-success); font-size: 1.4rem; font-weight: var(--fw-strong); line-height: 1.3; }
+.fr-state.-fee { background: var(--c-tint); color: var(--c-action); }
+.fr-state.-no, .fr-state.-unknown { background: var(--c-shade); color: var(--c-ink); }
+.fr-text { margin: 0; font-size: 1.5rem; line-height: 1.5; color: var(--c-ink); }
+.fr-note { margin: 0; line-height: 1.5; }
+.fr-notes { display: grid; gap: .4rem; margin: var(--s-1) 0 0; padding: 0 0 0 1.8rem; list-style: disc; font-size: 1.3rem; line-height: 1.5; color: var(--c-muted); }
+.fr-extras { display: grid; gap: var(--s-2); margin: var(--s-1) 0 0; padding: 0; list-style: none; }
+.fr-extras li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .8rem; align-items: start; line-height: 1.4; }
+.fr-extras li .a-svg { margin-top: .2rem; color: var(--c-action); }
+.fr-extras li > span { display: grid; gap: .1rem; }
+.fr-extras b { font-size: 1.4rem; font-weight: var(--fw-medium); }
+.fr-extras .t-num { font-size: 1.3rem; color: var(--c-ink); }
+.fr-wait { display: inline-block; width: 1rem; height: 1rem; margin-right: .6rem; border-radius: 50%; vertical-align: -.1rem; }
+.fr-link { margin: var(--s-1) 0 0; font-size: 1.4rem; }
+.fr-link .a-link { display: inline-flex; align-items: center; min-height: 4.4rem; }
+.fr-source { margin: 0; }
+.fr-source .a-link { white-space: nowrap; }
+/* bag and seat rows sit side by side where there's room (three across the fares page, two in a dialog) */
+.fr-sec.-bags .fr-list, .fr-sec.-seat .fr-list { grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); column-gap: var(--s-4); }
+.fr-row__lines { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+/* wide pages: Baggage and Seats across, Changes beside Cancellation */
+@media (min-width: 1025px) {
+  .f-conds .fr, .b-rules .fr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .f-conds .fr-sec.-bags, .f-conds .fr-sec.-seat, .f-conds .fr-source,
+  .b-rules .fr-sec.-bags, .b-rules .fr-sec.-seat, .b-rules .fr-source { grid-column: 1 / -1; }
+}
+
+/* ---------- details: the fare families compared ---------- */
+.f-fam__note { margin: var(--s-2) 0 0; }
+.f-fam__table .fr-cell { font-size: 1.35rem; }
+.f-famcard__rows .fr-cell { font-size: 1.35rem; }
+
+/* ---------- a fare's summary in the booking steps ---------- */
+.fr-sum { display: grid; gap: var(--s-2); }
+.fr-sum .fr-chips { margin: 0; }
+.fr-open { justify-self: start; display: inline-flex; align-items: center; gap: .6rem; min-height: 4.4rem; padding: 0 .4rem; font-size: 1.4rem; }
+.f-card__rules { min-height: 4.4rem; font-size: 1.4rem; }
+.f-card__fareline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-3); }
+
+/* ---------- stays: the cancellation timeline and rate terms ---------- */
+.st { display: grid; gap: var(--s-4); }
+.st-line { position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.st-step { position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: var(--s-2); padding-bottom: var(--s-3); }
+.st-step:last-child { padding-bottom: 0; }
+.st-step::before { content: ""; position: absolute; left: 1.15rem; top: 2.4rem; bottom: 0; width: 2px; background: var(--c-line); }
+.st-step:last-child::before { display: none; }
+.st-step__mark { position: relative; z-index: 1; display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--c-success-tint); color: var(--c-success); }
+.st-step__mark .a-svg { width: 1.4rem; height: 1.4rem; }
+.st-step.-fee .st-step__mark { background: var(--c-tint); color: var(--c-action); }
+.st-step.-no .st-step__mark { background: var(--c-shade); color: var(--c-muted); }
+.st-step__body { display: grid; gap: .1rem; line-height: 1.4; }
+.st-step__when { font-size: 1.3rem; color: var(--c-muted); }
+.st-step__what { font-size: 1.5rem; font-weight: var(--fw-medium); color: var(--c-ink); }
+.st-step.-no .st-step__what { color: var(--c-ink); font-weight: var(--fw-regular, 400); }
+.st-facts { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--c-line); }
+.st-facts > div { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--c-line); }
+.st-facts dt { display: flex; align-items: flex-start; gap: .6rem; font-size: 1.3rem; color: var(--c-muted); }
+.st-facts dt .a-svg { flex: none; margin-top: .1rem; color: var(--c-navy); }
+.st-facts dd { margin: 0; font-size: 1.4rem; line-height: 1.5; }
+.st-h { margin: 0; font-size: 1.6rem; font-weight: var(--fw-strong); }
+@media (max-width: 640px) { .st-facts > div { grid-template-columns: 1fr; gap: .2rem; } }

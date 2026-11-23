@@ -26,8 +26,12 @@ export type RatePlan = {
   board?: string;                    /* "Breakfast included", "Room only" */
   payAtHotel?: { amount: number; currency: string } | null;  /* local taxes paid at the property */
   conditions?: { title: string; body: string }[];            /* the rate's own terms, shown before booking */
+  /* round 6: the cancellation timeline, earliest first: cancel by the end of `until` (the property's
+     local day) and `refund` comes back; after the last step nothing does. Empty or missing: use freeCancelUntil. */
+  cancelSteps?: CancelStep[];
   available?: boolean;
 };
+export type CancelStep = { until: string; refund: number; currency: string };
 export type Room = {
   id: string; name: string; spec: string; beds: string; sleeps: number; view?: string;
   nightly: number; refundable: boolean; breakfast: boolean; photos: string[];

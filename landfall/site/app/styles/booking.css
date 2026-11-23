@@ -79,7 +79,7 @@
 .bk-saved__head .a-link { display: inline-flex; align-items: center; min-height: 4.4rem; font-weight: var(--fw-medium); }
 .bk-saved__list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
 .bk-saved__list li { display: flex; align-items: center; gap: var(--s-3); }
-.bk-saved__init { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: var(--r-pill); background: var(--c-tint); color: var(--c-navy); font-weight: var(--fw-medium); font-size: 1.4rem; }
+.bk-saved__init { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: var(--r-pill); background: var(--c-shade); color: var(--c-navy); font-weight: var(--fw-medium); font-size: 1.4rem; }
 
 /* ===== B9: booking detail ===== */
 .bk-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 var(--s-5); }
@@ -92,26 +92,32 @@
 .bk-receipt { display: none; }
 
 /* ===== B9: account, section list at 1025 and up ===== */
+/* round 5 (refine-r5.md 12, item 12): the title on the container's left, then a 240 section list beside cards up to 720 */
 .bk-acct { display: block; }
 .bk-acct__nav { display: none; }
-.bk-acct__main { max-width: 68rem; margin: 0 auto; }
+.bk-acct__title, .bk-acct__main { max-width: 72rem; margin: 0 auto; }
+.bk-acct__title { margin-bottom: var(--s-4); }
 @media (min-width: 1025px) {
-  .bk-acct { display: grid; grid-template-columns: 24rem minmax(0, 68rem); gap: var(--s-9); justify-content: start; }
+  .bk-acct { display: grid; grid-template-columns: 24rem minmax(0, 72rem); gap: var(--s-6) var(--s-9); justify-content: start; }
+  .bk-acct__title { grid-column: 1 / -1; max-width: none; margin: 0; }
   .bk-acct__main { margin: 0; }
-  .bk-acct__nav { display: block; position: sticky; top: calc(var(--h-header, 6.4rem) + var(--s-5)); align-self: start; padding-top: 9.6rem; }
-  .bk-acct__nav ul { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--c-line); }
-  .bk-acct__link { display: flex; align-items: center; min-height: 4.4rem; padding: 0 var(--s-4); margin-left: -1px; border-left: 2px solid transparent; color: var(--c-ink); text-decoration: none; font-weight: var(--fw-medium); }
-  .bk-acct__link:hover { border-left-color: var(--c-action); color: var(--c-navy); }
-  .bk-acct__link:focus-visible { outline: 2px solid var(--c-navy); outline-offset: 2px; border-radius: var(--r-sm); }
+  .bk-acct__nav { display: block; position: sticky; top: calc(var(--h-nav) + var(--s-5)); align-self: start; }
+  .bk-acct__nav ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--c-line); }
+  .bk-acct__link { position: relative; display: flex; align-items: center; min-height: 4.4rem; padding: 0 var(--s-4); margin-left: -1px; border-left: 2px solid transparent; color: var(--c-muted); text-decoration: none; font-size: var(--t-small); font-weight: var(--fw-medium); }
+  .bk-acct__link[aria-current="true"] { border-left-color: var(--c-ink); color: var(--c-ink); font-weight: var(--fw-strong); }
+  .bk-acct__link[aria-current="true"]::before { content: ""; position: absolute; left: -.5rem; top: calc(50% - .4rem); width: .8rem; height: .8rem; border-radius: 50%; background: var(--c-land); }
+  .bk-acct__link:hover { color: var(--c-action); }
+  .bk-acct__link:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--r-sm); }
 }
+.p-danger.a-button { color: var(--c-error); }
 /* below 1025: the section list as a sideways scroller of anchor chips, bleeding to the screen edge */
 .bk-acct__chips { min-width: 0; margin: 0 calc(-1 * var(--gutter, 1.6rem)) var(--s-2); }
 .bk-acct__chips ul { display: flex; gap: var(--s-2); margin: 0; padding: .4rem var(--gutter, 1.6rem); list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter, 1.6rem); scrollbar-width: none; }
 .bk-acct__chips ul::-webkit-scrollbar { display: none; }
 .bk-acct__chips li { flex: none; scroll-snap-align: start; }
 .bk-acct__chip { min-height: 4.4rem; white-space: nowrap; }
-.bk-acct__chip:hover { box-shadow: inset 0 0 0 1px var(--c-field); color: var(--c-navy); }
-.bk-acct__chip:focus-visible { outline: 2px solid var(--c-navy); outline-offset: 2px; }
+.bk-acct__chip:hover { box-shadow: inset 0 0 0 1px var(--c-field); color: var(--c-action); }
+.bk-acct__chip:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 @media (min-width: 1025px) { .bk-acct__chips { display: none; } }
 .bk-acct .p-card { scroll-margin-top: calc(var(--h-header, 6.4rem) + var(--s-5)); }
 .bk-prefs { display: grid; margin: var(--s-3) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--c-line); }
@@ -124,7 +130,7 @@
 .bk-switch[aria-checked="true"] { background: var(--c-action); }
 .bk-switch[aria-checked="true"] .bk-switch__knob { transform: translateX(2rem); }
 .bk-switch:hover { box-shadow: 0 0 0 4px var(--c-tint); }
-.bk-switch:focus-visible { outline: 2px solid var(--c-navy); outline-offset: 2px; }
+.bk-switch:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 
 /* ===== B3: travelers ===== */
 .bk-bags { display: flex; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--c-tint); color: var(--c-ink); }
@@ -138,14 +144,15 @@
 .bk-disclose__sum .a-svg { color: var(--c-navy); transition: transform var(--d-fast) var(--ease-std); }
 .bk-disclose[open] > .bk-disclose__sum .a-svg { transform: rotate(180deg); }
 .bk-disclose__sum:hover > span:first-child { text-decoration: underline; text-underline-offset: .3rem; }
-.bk-disclose__sum:focus-visible { outline: 2px solid var(--c-navy); outline-offset: 2px; border-radius: var(--r-sm); }
+.bk-disclose__sum:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--r-sm); }
 .bk-disclose__body { display: grid; gap: var(--s-4); padding: var(--s-2) 0 var(--s-3); }
 @media (max-width: 640px) { .bk-disclose__sum { grid-template-columns: minmax(0, 1fr) auto; } .bk-disclose__sum > .t-small { grid-column: 1; grid-row: 2; } .bk-disclose__sum .a-svg { grid-column: 2; grid-row: 1 / span 2; } }
 
 /* ===== B4: checkout price table and conditions ===== */
 .bk-price { display: grid; gap: var(--s-5); }
 .bk-ptable { width: 100%; border-collapse: collapse; }
-.bk-ptable__cap { text-align: left; font-size: var(--t-title); font-weight: var(--fw-medium); padding-bottom: var(--s-3); }
+.bk-ptable__cap { text-align: left; font-size: var(--t-title); font-weight: var(--fw-strong); padding-bottom: var(--s-3); }
+.f-co__card .bk-ptable__cap { font-size: var(--t-section); line-height: 1.25; letter-spacing: var(--tr-tight); } /* r4 fix: at checkout the caption is the card title beside Contact details and Payment (.t-section) */
 .bk-ptable th { text-align: left; font-weight: var(--fw-regular); padding: var(--s-2) var(--s-4) var(--s-2) 0; vertical-align: baseline; }
 .bk-ptable td { text-align: right; padding: var(--s-2) 0; vertical-align: baseline; white-space: nowrap; }
 .bk-ptable tbody tr + tr th, .bk-ptable tbody tr + tr td { border-top: 1px solid var(--c-line); }
@@ -155,9 +162,24 @@
 .bk-ptable__total { font-size: 2.8rem; font-weight: 600; line-height: 1.1; color: var(--c-ink); }
 .bk-ptable tfoot .bk-ptable__of th, .bk-ptable tfoot .bk-ptable__of td { padding-top: var(--s-1); border-top: 0; font-weight: var(--fw-regular); }
 .bk-ptable tfoot .bk-ptable__note { text-align: left; white-space: normal; border-top: 0; padding-top: var(--s-2); }
+/* r4 fix: a long total label ("Total in US dollars") sits on its own line at 390 with the value under it, so
+   neither the label nor "taxes and fees included" wraps beside the 28px amount. The row group carries the
+   hairline, since the value leaves its column. */
+@media (max-width: 640px) {
+  .bk-ptable tfoot:has(> tr.-stack) { border-top: 1.25px solid var(--c-field); }
+  .bk-ptable tfoot tr.-stack { position: relative; }
+  .bk-ptable tfoot tr.-stack th { padding-right: 0; padding-bottom: calc(var(--s-2) + 3.2rem); border-top: 0; }
+  .bk-ptable tfoot tr.-stack td { position: absolute; left: 0; bottom: var(--s-2); padding: 0; border-top: 0; text-align: left; }
+}
 .bk-terms { display: grid; gap: var(--s-1); padding-top: var(--s-4); border-top: 1px solid var(--c-line); }
 .bk-terms .t-h3 { margin-bottom: var(--s-1); }
 .bk-terms .a-link { justify-self: start; display: inline-flex; align-items: center; min-height: 4.4rem; font-weight: var(--fw-medium); }
+.bk-terms__links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
+/* round 5 (refine-r5.md 12, item 9): the total row sits under the landfall line, ending in land with its dot */
+.bk-ptable tfoot > tr:first-child > th, .bk-ptable tfoot > tr:first-child > td { border-top: 0; background: linear-gradient(var(--c-field), var(--c-field)) top left / 100% 1.5px no-repeat; }
+.bk-ptable tfoot > tr:first-child:not(.-stack) > td { position: relative; background-image: linear-gradient(90deg, var(--c-field) 0 30%, var(--c-land) 30% 100%); }
+.bk-ptable tfoot > tr:first-child:not(.-stack) > td::after { content: ""; position: absolute; top: -.35rem; right: -.2rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--c-land); }
+.bk-ptable__total { font-size: var(--t-total-lg); font-variant-numeric: tabular-nums lining-nums; }
 
 /* ===== B8: guests ===== */
 .bk-forother { padding: var(--s-1) 0; }
@@ -165,3 +187,19 @@
 .bk-sumtable { display: grid; gap: var(--s-2); }
 .bk-sumtable .bk-ptable__cap { font-size: var(--t-body); }
 .bk-sumtable .bk-ptable__total { font-size: 2.8rem; }
+
+/* ===== Round 4 (refine-r4.md 12, item 2): "You won't be charged yet" =====
+   components/booking/NotCharged.tsx, under every button before payment.
+   .bk-go stacks a button and the line 8px apart; -center under a
+   full-width button, left-aligned under an inline one. 13/500 muted, a 14px lock. */
+.bk-go { display: grid; gap: .8rem; justify-items: stretch; min-width: 0; }
+.f-pax__submit .bk-go, .h-guests__go.bk-go { flex: 1 1 auto; justify-items: stretch; } /* responsive: full-width button on phones */
+.f-pax__submit .bk-notcharged, .h-guests__go .bk-notcharged { justify-content: center; }
+@media (min-width: 641px) {
+  .f-pax__submit .bk-go, .h-guests__go.bk-go { flex: 0 1 auto; justify-items: start; }
+  .f-pax__submit .bk-notcharged, .h-guests__go .bk-notcharged { justify-content: flex-start; }
+}
+.bk-notcharged { display: flex; align-items: center; gap: .6rem; margin: 0; color: var(--c-muted); font-size: 1.3rem; font-weight: var(--fw-medium); line-height: 1.4; }
+.bk-notcharged.-center { justify-content: center; text-align: center; }
+.bk-notcharged .a-svg { flex: none; width: 1.4rem; height: 1.4rem; }
+.h-avail__nc { margin-top: var(--s-4); }

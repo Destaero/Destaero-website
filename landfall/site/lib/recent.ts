@@ -8,7 +8,9 @@
    - hotel-search:  params place, checkin, checkout, adults, children, rooms
    - flight-view:   params as flight-search, plus offer (Part B, flight details)
    - hotel-view:    params hotel, place, and the stay dates if known (Part B, hotel detail)
-   label: what the card shows ("London to Lisbon", "Hotels in Lisbon", "Casa Lanterna").
+   label: what the card shows ("London to Lisbon", "Stays in Lisbon", "Casa Lanterna").
+   Round 4 (refine-r4.md 11): a search saved before the wording change
+   ("Hotels in Lisbon") reads back as "Stays in Lisbon".
    price: the lowest price seen, in whole dollars, when the page knows it.
    Every read and write is wrapped, so a blocked or empty store is safe.
    Written by Developer A (search entries and the reader); Part B calls
@@ -25,7 +27,10 @@ export function readRecent(): Recent[] {
   try {
     const raw = window.localStorage.getItem(RECENT_KEY);
     const list = raw ? (JSON.parse(raw) as Recent[]) : [];
-    return Array.isArray(list) ? list.filter((e) => e && typeof e.kind === 'string' && e.params && typeof e.label === 'string') : [];
+    return Array.isArray(list)
+      ? list.filter((e) => e && typeof e.kind === 'string' && e.params && typeof e.label === 'string')
+        .map((e) => (e.kind === 'hotel-search' && e.label.startsWith('Hotels in ') ? { ...e, label: `Stays in ${e.label.slice(10)}` } : e))
+      : [];
   } catch { return []; }
 }
 

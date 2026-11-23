@@ -1,8 +1,8 @@
 /* =====================================================================
    Landfall (working name, a placeholder): popular destinations
    European Sleeper's price-led cards: navy, radius 24, the photo 8:5
-   flush at the top with its own radius, the city in Newsreader, the fare
-   in bright teal, an arrow bottom right; 3 columns at 1440, 2 from 641,
+   flush at the top with its own radius, the city in Graphik 600, the fare
+   in white, an arrow bottom right; 3 columns at 1440, 2 from 641,
    80px rows at 390. The whole card is one link that fills To and opens
    Dates in the hero search (without JS it goes to the results page).
    Round 3 (A2): the section follows the mode. Hotels mode: "Hotels where
@@ -12,18 +12,26 @@
    ===================================================================== */
 'use client';
 import { DESTINATIONS, destinationHref } from '@/lib/data/destinations';
+import { AIRPORTS } from '@/lib/data/places';
 import { DEFAULT_ORIGIN } from '@/lib/site';
 import { requestSearch } from '@/lib/client';
-import Icon from '@/components/ui/Icon';
 import Photo from '@/components/ui/Photo';
-import SplitText from '@/components/ui/SplitText';
+import SectionHead from '@/components/ui/SectionHead';
 import { airportByCode, cityById, getSearch, setSearch, type Tab } from '@/components/search/store';
 import { ModeSwap, useMode } from '@/components/home/Mode';
+import { useMoney } from '@/components/chrome/Currency';
+import { SavePlace } from '@/components/ui/SaveButton';
 
-type Props = { stays: Record<string, { slug: string; from: number | null }> };
+type Props = { stays: Record<string, { slug: string; from: number | null }>; staysOpen?: boolean };
+/* the mosaic: two large, then three */
+const TREND = ['LIS', 'JFK', 'FCO', 'HND', 'CPT'];
+/* focal points checked on the round-5 cuts (WP5); the rest sit at 50/50 */
+const FOCUS: Record<string, [number, number]> = { JFK: [50, 55], FCO: [50, 55] };
 
-export default function Destinations({ stays }: Props) {
+export default function Destinations({ stays, staysOpen = true }: Props) {
   const mode = useMode();
+  const m = useMoney();
+  const say = (n: number) => m.label(n * 100, true);
   function pick(e: React.MouseEvent, code: string) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const to = airportByCode(code);
@@ -42,26 +50,32 @@ export default function Destinations({ stays }: Props) {
     requestSearch('hotels', 'dates', `${dest.name} added. Now choose your dates.`);
   }
 
+  /* Trending destinations (Varun, 2026-11-21, after Booking.com's): a mosaic of the city photos, two
+     large over three, the city and country on the photo. A card fills in the search card and opens the
+     dates, as before. Round 5 (refine-r5.md 9.7): a third line gives the lowest return fare, or in Stays
+     mode the lowest nightly rate, and only while stays can be booked (staysOpen()). */
   const grid = (mode: Tab) => (
-    <ul className="o-dest__grid">
-      {DESTINATIONS.map((d) => {
+    <ul className="o-tdest">
+      {TREND.map((code) => DESTINATIONS.find((d) => d.code === code)!).map((d, i) => {
         const st = stays[d.code];
         const hotel = mode === 'hotels';
-        const line = hotel ? (st?.from ? `Hotels from $${st.from} a night` : `Hotels in ${d.city}`) : `Return from ${d.from}`;
+        const country = AIRPORTS.find((a) => a.code === d.code)?.country ?? '';
         const href = hotel ? `/hotels?place=${st?.slug ?? ''}` : destinationHref(d);
-        const name = hotel ? `${d.city}, ${line.toLowerCase()}. Search hotels in ${d.city}.` : `${d.city}, return flights from ${d.from}. Search flights to ${d.city}.`;
+        const fare = Number(d.from.replace(/[^0-9.]/g, '')) || 0;
+        const price = hotel ? (staysOpen && st?.from ? `Stays from ${say(st.from)} a night` : '') : fare ? `Return from ${say(fare)}` : '';
+        const name = hotel ? `${d.city}, ${country}. ${price ? `${price}. ` : ''}Search stays in ${d.city}.` : `${d.city}, ${country}. ${price ? `${price}. ` : ''}Search flights from ${DEFAULT_ORIGIN.city} to ${d.city}.`;
         return (
-          <li key={d.code}>
-            <a className="m-dest" href={href} onClick={(e) => (hotel ? pickStay(e, st?.slug ?? '') : pick(e, d.code))} aria-label={name}>
-              <span className="m-dest__media">
-                <Photo name={d.image} sizes="(min-width: 1025px) 400px, (min-width: 641px) 50vw, 100px" alt="" box={false} />
+          <li key={d.code} className={i < 2 ? '-lg' : undefined}>
+            <a className="m-tdest" href={href} onClick={(e) => (hotel ? pickStay(e, st?.slug ?? '') : pick(e, d.code))} aria-label={name}>
+              <Photo name={d.image} sizes={i < 2 ? '(min-width: 1025px) 620px, (min-width: 641px) 50vw, 100vw' : '(min-width: 1025px) 410px, (min-width: 641px) 50vw, 100vw'} alt="" fx={FOCUS[d.code]?.[0]} fy={FOCUS[d.code]?.[1]} className="m-tdest__photo" />
+              <span className="m-tdest__text">
+                <span className="m-tdest__city">{d.city}</span>
+                <span className="m-tdest__country">{country}</span>
+                {price && <span className="m-tdest__price t-num">{price}</span>}
               </span>
-              <span>
-                <span className="m-dest__city">{d.city}</span>
-                <span className="m-dest__fare t-num">{line}</span>
-              </span>
-              <span className="m-dest__arrow" aria-hidden="true"><Icon name="arrow" size="lg" /></span>
             </a>
+            {/* round 6 (TRIPS): keep the city in Trips > Saved */}
+            {country && <SavePlace code={d.code} city={d.city} country={country} photo={d.image} place={st?.slug} />}
           </li>
         );
       })}
@@ -73,13 +87,13 @@ export default function Destinations({ stays }: Props) {
       <div className="l-container">
         <ModeSwap
           flights={<>
-            <SplitText as="h2" className="o-dest__title t-display t-h2" id="dest-title-flights">{`Return fares from ${DEFAULT_ORIGIN.city}`}</SplitText>
-            <p className="o-dest__note t-small">The lowest return fare we&apos;ve found for one adult, taxes and fees included. Fares change often.</p>
+            <SectionHead split id="dest-title-flights" titleClass="o-dest__title" title="Trending destinations"
+              sub="Pick a city, then choose your dates." />
             {grid('flights')}
           </>}
           hotels={<>
-            <SplitText as="h2" className="o-dest__title t-display t-h2" id="dest-title-hotels">Hotels where the city meets the water</SplitText>
-            <p className="o-dest__note t-small">The lowest nightly rate we found for two adults, taxes and fees included. Rates change often.</p>
+            <SectionHead split id="dest-title-hotels" titleClass="o-dest__title" title="Trending destinations"
+              sub="Cities travelers search for stays. Pick one, then choose your dates." />
             {grid('hotels')}
           </>}
         />

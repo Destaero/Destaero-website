@@ -19,6 +19,11 @@ export type PassengerDraft = {
   passport?: string; country?: string; expDay?: string; expMonth?: string; expYear?: string;
   /* save this traveler to the signed-in account at checkout */
   save?: boolean;
+  /* round 7: filled in from the signed-in account (the form says so, with a way to clear it) */
+  fromAccount?: boolean;
+  /* round 7: the last characters of the passport number saved in the account. The number itself never reaches
+     the browser: checkout sends fromAccount and the server uses the sealed number (server/bookings/checkout.ts) */
+  savedPassport?: string;
 };
 export type Draft = {
   passengers?: PassengerDraft[];

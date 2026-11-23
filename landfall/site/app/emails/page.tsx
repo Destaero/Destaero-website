@@ -16,7 +16,7 @@ export default function EmailsPage() {
   return (
     <div className="t-page t-emails">
       <div className="l-narrow">
-        <h1 className="t-display t-h1">Email previews</h1>
+        <h1 className="t-page">Email previews</h1>
         {groups.map((g) => (
           <section className="f-mails" key={g} aria-labelledby={`mails-${g}`}>
             <h2 className="t-h3 f-mails__title" id={`mails-${g}`}>{g}</h2>

@@ -3,7 +3,7 @@
    "missing", the supplier mode and whether the database answers. In production the details need
    the CRON_SECRET as a bearer token; without it the route only says it is up. */
 import { ok, route } from '@/server/http';
-import { env, smtpConfigured, stripeConfigured, supabaseConfigured, supplyMode } from '@/server/env';
+import { env, paymentsMode, smtpConfigured, stripeConfigured, supabaseConfigured, supplyMode } from '@/server/env';
 import { adminDb } from '@/server/db/supabase';
 import { safeEqual } from '@/server/crypto';
 
@@ -28,6 +28,8 @@ export const GET = route(async (ctx) => {
     database,
     stripe: stripeConfigured() ? (e.STRIPE_SECRET_KEY?.includes('_test_') ? 'test mode' : 'live mode') : 'missing',
     stripeWebhooks: e.STRIPE_WEBHOOK_SECRET ? 'configured' : 'missing',
+    /* round 7: how checkout takes payment now (the test card while Stripe has no keys and bookings are test ones) */
+    payments: { stripe: 'stripe card fields', test: 'test card (no Stripe keys; nothing is charged)', off: 'off' }[paymentsMode()],
     email: smtpConfigured() ? 'smtp' : 'logged only (SMTP_HOST empty)',
     encryptionKey: e.DATA_ENCRYPTION_KEY ? 'configured' : 'missing',
     cronSecret: e.CRON_SECRET ? 'configured' : 'missing',

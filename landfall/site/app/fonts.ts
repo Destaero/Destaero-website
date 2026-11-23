@@ -1,27 +1,38 @@
 /* =====================================================================
    travel-booking, Landfall (working name, a placeholder): fonts
-   Self-hosted with next/font/local (spec 3): Newsreader (Production Type)
-   and Albert Sans, both SIL OFL 1.1, latin subsets as variable woff2,
-   licence files beside them in app/fonts/. Weight ranges are the files'
-   own axes, so the browser never fakes a weight (global.css also sets
-   font-synthesis: none). Exposed as --font-newsreader and --font-albert,
-   mapped into --f-display and --f-ui at the top of global.css.
-   Add latin-ext files here if the market needs them (spec 7).
+   The only file that names a family (design/refine-r5.md section 4).
+   One family on the whole site: Graphik (Commercial Type), self-hosted
+   from app/fonts/ (files supplied by Varun, 2026-11-21), loaded at the
+   three weights the site uses: Regular 400, Medium 500 and Semibold 600.
+   Light 300 and Bold 700 stay on disk, licensed but unused, so next/font
+   does not preload them (it preloads every file listed).
+   Exposed as --font-ui on <html> (app/layout.tsx) and mapped into --f-ui
+   at the top of global.css; global.css sets font-synthesis: none.
+
+   The Medium gap (refine-r5.md 4.2): the supplied Medium file is a
+   115-glyph subset with no accented letters, so global.css declares
+   "Graphik Gap" (Semibold, unicode-range limited, weight 500) to draw the
+   missing letters. It must come straight after Graphik in the stack, so
+   next/font's own Arial fallback is turned off here and global.css
+   declares the same metric-matched Arial face ("Graphik Fallback") after
+   the gap face instead. When the full Medium file arrives: replace the
+   file, delete the two faces in global.css, and set adjustFontFallback
+   back to 'Arial'.
+
+   The Stripe Payment Element runs in Stripe's own frame and can't use
+   these files: components/booking/PaymentElement.tsx loads Host Grotesk
+   (SIL OFL) from Google Fonts there (approved by Varun).
    ===================================================================== */
 import localFont from 'next/font/local';
 
-export const newsreader = localFont({
-  src: [{ path: './fonts/newsreader-latin-var.woff2', weight: '300 600', style: 'normal' }],
-  variable: '--font-newsreader',
+export const ui = localFont({
+  src: [
+    { path: './fonts/graphik-regular.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/graphik-medium.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/graphik-semibold.woff2', weight: '600', style: 'normal' }
+  ],
+  variable: '--font-ui',
   display: 'swap',
-  fallback: ['Iowan Old Style', 'Georgia', 'serif'],
-  preload: true
-});
-
-export const albert = localFont({
-  src: [{ path: './fonts/albert-sans-latin-var.woff2', weight: '300 700', style: 'normal' }],
-  variable: '--font-albert',
-  display: 'swap',
-  fallback: ['Helvetica Neue', 'Arial', 'sans-serif'],
-  preload: true
+  fallback: ['Graphik Gap', 'Graphik Fallback', 'Helvetica Neue', 'Arial', 'sans-serif'],
+  adjustFontFallback: false
 });

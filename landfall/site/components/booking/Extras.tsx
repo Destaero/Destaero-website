@@ -16,7 +16,8 @@ import Link from 'next/link';
 import { cityOf, searchQuery, type FlightSearch, type Pax } from '@/lib/travel/flights';
 import { leadsFor, nightsOf, stayQuery, type StayCard, type StaySearch } from '@/lib/travel/hotels';
 import { api } from '@/lib/api';
-import { addIsoDays, dayRange, money, plural } from '@/lib/format';
+import { addIsoDays, dayRange, plural } from '@/lib/format';
+import { Money, useMoney } from '@/components/chrome/Currency';
 import { destinationPhoto } from '@/lib/data/destinations';
 import { DEFAULT_ORIGIN } from '@/lib/site';
 import { Rail, RailCard } from '@/components/ui/Rail';
@@ -27,6 +28,7 @@ export function StayRail({ cityId, cityName, checkin, checkout, pax }: { cityId:
   const search: StaySearch = { place: cityId, checkin, checkout: checkout || addIsoDays(checkin, 4), adults: Math.max(1, pax.adults), children: pax.children, rooms: 1 };
   const q = stayQuery(search);
   const [picks, setPicks] = useState<StayCard[]>([]);
+  const m = useMoney();
   useEffect(() => {
     const ctl = new AbortController();
     api<{ results: StayCard[] }>(`/api/hotels/search?${q}`, { signal: ctl.signal }).then((r) => {
@@ -41,14 +43,14 @@ export function StayRail({ cityId, cityName, checkin, checkout, pax }: { cityId:
   const nights = plural(nightsOf(search), 'night', 'nights');
   return (
     <section className="f-cf__sec bk-after" aria-labelledby="cf-stayrail">
-      <Rail label={`Hotels in ${cityName}`} head={<h2 className="t-display t-h2 f-cf__h2" id="cf-stayrail">Your stay in {cityName}</h2>}>
+      <Rail label={`Stays in ${cityName}`} head={<h2 className="t-section f-cf__h2" id="cf-stayrail">Your stay in {cityName}</h2>}>
         {picks.map((p, i) => (
           <RailCard key={p.hotel.id} href={`/hotels/${p.hotel.id}?${q}`} photo={p.hotel.photos[leads[i]]?.name} alt=""
-            label={`${p.hotel.name}, ${p.hotel.area}${p.hotel.score ? `, ${scoreName(p.hotel.score, p.hotel.reviews)}` : ''}, ${money(p.total)} for ${nights}`}>
+            label={`${p.hotel.name}, ${p.hotel.area}${p.hotel.score ? `, ${scoreName(p.hotel.score, p.hotel.reviews)}` : ''}, ${m.label(p.total)} for ${nights}`}>
             <span className="bk-rc__name">{p.hotel.name}</span>
             <span className="t-small t-muted">{p.hotel.area}</span>
             {p.hotel.score ? <ScoreBadge score={p.hotel.score} count={p.hotel.reviews} /> : null}
-            <span className="bk-rc__price"><b className="t-num">{money(p.total)}</b><span className="t-small t-muted t-num">{nights}, taxes and fees included</span></span>
+            <span className="bk-rc__price"><b className="t-num"><Money cents={p.total} /></b><span className="t-small t-muted t-num">{nights}, taxes and fees included</span></span>
           </RailCard>
         ))}
       </Rail>
@@ -65,7 +67,7 @@ export function FlightFares({ cityName, checkin, checkout, adults, children }: {
   const who = plural(search.adults + search.children, 'traveler', 'travelers');
   return (
     <section className="f-cf__sec bk-after" aria-labelledby="cf-flightfares">
-      <h2 className="t-display t-h2 f-cf__h2" id="cf-flightfares">Your flight to {cityName}</h2>
+      <h2 className="t-section f-cf__h2" id="cf-flightfares">Your flight to {cityName}</h2>
       <p className="t-body t-muted t-num">Return flights from {DEFAULT_ORIGIN.city} for {dayRange(checkin, checkout)}, {who}.</p>
       <ul className="bk-fares">
         <li>

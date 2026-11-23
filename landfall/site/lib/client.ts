@@ -92,6 +92,7 @@ export function requestSearch(mode?: SearchMode, seg?: SearchSeg, message?: stri
 
 /* ---- toasts (landfall/content/copy.md, Toasts and system messages): components/chrome/Toaster.tsx shows them ---- */
 export const TOAST_EVENT = 'landfall:toast';
-export function toast(message: string) {
-  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { message } }));
+/* ms: how long it stays (default 4.5s, 7s for long messages) */
+export function toast(message: string, opts?: { ms?: number }) {
+  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { message, ms: opts?.ms } }));
 }

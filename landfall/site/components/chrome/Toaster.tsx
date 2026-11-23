@@ -4,7 +4,7 @@
    toast('Copied') and this shows it. Rendered once by app/layout.tsx
    outside the app wrapper, so it still shows while a dialog makes the
    page inert. A polite live region; each toast stays 4.5s (longer
-   messages 7s), with a close button; at most three at once.
+   messages 7s, or the caller's ms), with a close button; at most three at once.
    Messages come from landfall/content/copy.md, Toasts and system messages.
    ===================================================================== */
 'use client';
@@ -20,11 +20,12 @@ export default function Toaster() {
   useEffect(() => {
     const timers = new Set<number>();
     const on = (e: Event) => {
-      const message = (e as CustomEvent<{ message: string }>).detail?.message;
+      const detail = (e as CustomEvent<{ message: string; ms?: number }>).detail;
+      const message = detail?.message;
       if (!message) return;
       const id = ++seq;
       setItems((list) => [...list.slice(-2), { id, message }]);
-      const t = window.setTimeout(() => setItems((list) => list.filter((x) => x.id !== id)), message.length > 40 ? 7000 : 4500);
+      const t = window.setTimeout(() => setItems((list) => list.filter((x) => x.id !== id)), detail.ms ?? (message.length > 40 ? 7000 : 4500));
       timers.add(t);
     };
     window.addEventListener(TOAST_EVENT, on);

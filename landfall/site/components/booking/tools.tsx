@@ -70,7 +70,7 @@ export function downloadIcs(b: Booking) {
 }
 
 export function CalendarButton({ b }: { b: Booking }) {
-  return <Button variant="ghost" icon="calendar" onClick={() => downloadIcs(b)}>Add to calendar</Button>;
+  return <Button variant="outline" icon="calendar" onClick={() => downloadIcs(b)}>Add to calendar</Button>;
 }
 
 export function PrintButton({ label = 'Print or save as PDF', receipt = false }: { label?: string; receipt?: boolean }) {
@@ -81,5 +81,5 @@ export function PrintButton({ label = 'Print or save as PDF', receipt = false }:
     window.print();
     if (receipt) window.setTimeout(done, 1500);
   }
-  return <Button variant="ghost" icon={receipt ? 'doc' : 'download'} onClick={go}>{label}</Button>;
+  return <Button variant="outline" icon={receipt ? 'doc' : 'download'} onClick={go}>{label}</Button>;
 }

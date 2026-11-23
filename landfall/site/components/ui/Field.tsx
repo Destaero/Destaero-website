@@ -6,13 +6,15 @@
    checks, then an ErrorSummary that takes focus on submit.
    - TextField: any <input> type; pass error to show it
    - PasswordField: TextField with the Show and Hide toggle
-   - SelectField: native select with the chevron
+   - SelectField: the custom dropdown (components/ui/Select.tsx) in the
+     field look; the label names it and a click on the label focuses it
    - TextArea, Checkbox
    - ErrorSummary: title plus links to each invalid field (#id)
    ===================================================================== */
 'use client';
 import { forwardRef, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import Icon from './Icon';
+import Select, { type SelectProps } from './Select';
 
 type Base = { label: ReactNode; error?: string; hint?: ReactNode; optional?: boolean; className?: string };
 
@@ -20,10 +22,11 @@ function describedBy(id: string, error?: string, hint?: ReactNode) {
   return [hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined;
 }
 
-function Shell({ id, label, error, hint, optional, className, children }: Base & { id: string; children: ReactNode }) {
+function Shell({ id, label, error, hint, optional, className, children, labelId }: Base & { id: string; children: ReactNode; labelId?: string }) {
   return (
     <div className={['m-field', className || ''].filter(Boolean).join(' ')}>
-      <label className="m-field__label" htmlFor={id}>{label}{optional && <span className="m-field__opt"> (optional)</span>}</label>
+      <label className="m-field__label" htmlFor={id} id={labelId}
+        onClick={labelId ? (e) => { e.preventDefault(); document.getElementById(id)?.focus(); } : undefined}>{label}{optional && <span className="m-field__opt"> (optional)</span>}</label>
       {hint && <p className="m-field__hint" id={`${id}-hint`}>{hint}</p>}
       {children}
       {error && <p className="m-field__error" id={`${id}-err`}><Icon name="error" />{error}</p>}
@@ -57,14 +60,14 @@ export const PasswordField = forwardRef<HTMLInputElement, Base & Omit<ComponentP
   );
 });
 
-export const SelectField = forwardRef<HTMLSelectElement, Base & ComponentPropsWithoutRef<'select'>>(function SelectField({ label, error, hint, optional, className, id, children, ...rest }, ref) {
+/* the label focuses the control (as a native select did) rather than opening it */
+export const SelectField = forwardRef<HTMLButtonElement, Base & Omit<SelectProps, 'variant' | 'title'>>(function SelectField({ label, error, hint, optional, className, id, ...rest }, ref) {
   const auto = useId();
   const fid = id || auto;
   return (
-    <Shell id={fid} label={label} error={error} hint={hint} optional={optional} className={className}>
+    <Shell id={fid} labelId={`${fid}-label`} label={label} error={error} hint={hint} optional={optional} className={className}>
       <div className="m-field__control">
-        <select ref={ref} id={fid} className="m-field__input" aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, error, hint)} {...rest}>{children}</select>
-        <span className="m-field__chev"><Icon name="chev-d" size="sm" /></span>
+        <Select ref={ref} id={fid} variant="field" title={label} aria-labelledby={`${fid}-label`} invalid={!!error} aria-describedby={describedBy(fid, error, hint)} {...rest} />
       </div>
     </Shell>
   );
@@ -97,7 +100,16 @@ export function Checkbox({ children, error, id, ...rest }: { children: ReactNode
 /* The summary takes focus each time `version` changes (bump it on every failed submit). */
 export function ErrorSummary({ title, errors, version }: { title: string; errors: { id: string; message: string }[]; version: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (errors.length) ref.current?.focus(); }, [version, errors.length]);
+  /* Focus moves only when a submit fails (version changes), never while the
+     traveler types and errors clear live: moving focus mid-typing lost keys. */
+  const seen = useRef(0);
+  const count = errors.length;
+  useEffect(() => {
+    if (seen.current === version) return;
+    seen.current = version;
+    if (count) ref.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
   if (!errors.length) return null;
   return (
     <div ref={ref} className="m-errors" role="alert" tabIndex={-1}>

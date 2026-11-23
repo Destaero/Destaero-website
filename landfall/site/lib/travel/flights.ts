@@ -14,6 +14,7 @@
 import { CABINS, isCabin, type Cabin } from '@/lib/cabins';
 import { addIsoDays, fromIso } from '@/lib/format';
 import type { Dict } from '@/lib/travel/registry';
+import type { FareRules } from '@/lib/travel/rules';
 
 export { AIRLINES, airlineName, airlineOf, airport, cityOf, placeName, registerDict, type Dict } from '@/lib/travel/registry';
 
@@ -95,6 +96,8 @@ export type Fare = {
   name: string;               /* the airline's fare brand, e.g. "Light" */
   included: string[]; fee: string[]; notIncluded: string[];
   rows?: FareRows;            /* comparison-table cells when the supplier gives them */
+  /* round 6: the structured rules (bags per leg and traveler, changes, refunds, seats); lib/travel/rules.ts */
+  rules?: FareRules;
   has: { cabin: boolean; checked: boolean; change: boolean; refund: boolean; seat: boolean };
   base: number; tax: number; total: number;   /* minor units, whole party, customer price */
   /* the fare per traveler of each type, when the supplier splits it (simulated catalogue) */

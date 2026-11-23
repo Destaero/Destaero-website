@@ -1,31 +1,36 @@
 /* =====================================================================
    Landfall logo: the mark plus the wordmark, as one home link.
-   Varun, 11 Nov: "landfall needs a better logo, one that looks really good
-   next to it and makes a creative impact too". Chosen from four sketches
-   (design/screens/logo/sketches.html): the Crook L. A solid monogram L made
-   of the concept: the stem is the headland, its top cut at 45 degrees like
-   the icon set's corners; the foot is the landfall line, laid down as a
-   solid bar that runs out to sea and ends in the landing dot, as the
-   landfall line does everywhere else. Solid shapes, no hairlines, so it
-   holds at 16px. The foot sits on the word's baseline. (Critic, 17:33: a
-   dot floating in the crook read as letter-plus-dot, a common formula
-   that edges toward a known travel brand's app icon; landing it on the
-   foot puts the concept in the shape.)
-   Colour: the L is currentColor (navy on light, white on the photo and the
-   dark band); the dot takes --wm-land (teal on light, aqua on the photo and
-   dark), so it follows whichever palette is live. One-colour fallback: add
-   the -mono class (or forced colours), and the dot takes currentColor too.
-   No raw colours here.
-   The word is real text in Newsreader; the SVG is decorative. The link
-   carries the accessible name.
+   Logo v3, round 6 (Varun: "use the logo glidepath here, I like that one
+   better"): Glidepath, concept 6 of design/logo-r5b, refined in
+   design/logo-r6/ (README there). A bold descent arc sweeps down out of
+   the sky and comes in beside an island on the shore, over two bands of
+   sea. Landfall is the first sight of land at the end of a journey.
+   Construction, one 48 grid, exact circles: the arc's outer edge is a
+   circle of r29 (centre 0, 33.6), its inner edge a circle of r23.76 set
+   2.76 to the left, so it starts 5.4 thick at the cut on the left and
+   gains to 8 where it lands (the tail matches the word's stems at 36px).
+   Its end is cut along the radius, 2.6 clear of the island. The island
+   is a half circle of r9 on the shore line (y 30.4); the sea is two
+   round-ended bands, 5 and 3.8 thick, with the same 2.6 gaps.
+   Solid shapes only, no strokes, clipPath, mask or gradient, so no ids
+   clash when the logo shows twice on a page (header and footer).
+   Colour: the arc is currentColor (navy on light, white on the photo
+   and the navy footer); the island action blue everywhere; the sea cyan
+   on light and bright cyan on dark (--wm-land). Tokens in the Logo block
+   of global.css, no raw colours here. One colour: the -mono class
+   (forced colours do it too).
+   The word is live text in Graphik 600, capitals, tracked (the font
+   licence does not cover outlining it); the SVG is decorative and the
+   link carries the accessible name.
    ===================================================================== */
 import Link from 'next/link';
 
 export function LogoMark({ className = 'a-logo__mark' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-      <path className="a-logo__land" d="M3 29V9l6-6h3v19h12v7z" />
-      <circle className="a-logo__dot" cx="24" cy="25.5" r="5.5" />
+    <svg className={className} viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+      <path className="a-logo__arc" d="M0 4.6A29 29 0 0 1 28.1 26.43L20.42 28.39A23.76 23.76 0 0 0 0 10Z" />
+      <path className="a-logo__isle" d="M30 30.4A9 9 0 0 1 48 30.4Z" />
+      <path className="a-logo__sea" d="M2.5 33H45.5A2.5 2.5 0 0 1 45.5 38H2.5A2.5 2.5 0 0 1 2.5 33ZM9.9 40.6H38.1A1.9 1.9 0 0 1 38.1 44.4H9.9A1.9 1.9 0 0 1 9.9 40.6Z" />
     </svg>
   );
 }

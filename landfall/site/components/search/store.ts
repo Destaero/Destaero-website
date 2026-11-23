@@ -78,7 +78,8 @@ export function staysState(s: StaySearch): SearchState {
 export function seedFlights(s: FlightSearch) { setSearch(flightsState(s)); }
 export function seedStays(s: StaySearch) { setSearch(staysState(s)); }
 
-/* ---- text (copy.md: Search card, flights and hotels; Pinned compact search) ---- */
+/* ---- text (copy.md: Search card, flights and stays; Pinned compact search). Visible words say "Stays"
+   (refine-r4.md section 11); the code keeps tab 'hotels' ---- */
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
 export const cabinShort = (c: Cabin) => CABINS.find((x) => x.value === c)?.short ?? 'Economy';
 export const cabinLong = (c: Cabin) => CABINS.find((x) => x.value === c)?.label ?? 'Economy';
@@ -104,7 +105,7 @@ export function roomsText(s: SearchState): string {
 export const placeValue = (a: Airport | null) => (a ? `${a.city} (${a.code})` : '');
 
 export function routeText(s: SearchState): string {
-  if (s.tab === 'hotels') return s.dest ? `Hotels in ${s.dest.name}` : 'Which city?';
+  if (s.tab === 'hotels') return s.dest ? `Stays in ${s.dest.name}` : 'Which city?';
   if (!s.to) return 'Where to?';
   return `${s.from ? s.from.city : 'Anywhere'} to ${s.to.city}`;
 }
@@ -120,7 +121,7 @@ function longDates(s: SearchState): string {
 }
 export const datesSpoken = longDates;
 export function compactSpoken(s: SearchState): string {
-  return `Change search: ${s.tab}, ${routeText(s)}, ${longDates(s)}, ${s.tab === 'flights' ? `${whoText(s)}, ${cabinLong(s.cabin)}` : roomsText(s)}`;
+  return `Change search: ${s.tab === 'flights' ? 'flights' : 'stays'}, ${routeText(s)}, ${longDates(s)}, ${s.tab === 'flights' ? `${whoText(s)}, ${cabinLong(s.cabin)}` : roomsText(s)}`;
 }
 
 /* ---- validation and submit (copy.md: Validation; Status line on submit) ---- */
@@ -134,11 +135,11 @@ export function missing(s: SearchState): { field: FieldName; message: string } |
   }
   if (!s.dest) return { field: 'dest', message: 'Choose the city you want to stay in.' };
   if (!s.start || !s.end) return { field: 'dates', message: 'Choose your check-in and check-out dates.' };
-  if (kidAgesOf(s).some((a) => a === null)) return { field: 'rooms', message: "Choose each child's age. Hotels price children by age." };
+  if (kidAgesOf(s).some((a) => a === null)) return { field: 'rooms', message: "Choose each child's age. Places to stay price children by age." };
   return null;
 }
 export function submitStatus(s: SearchState): string {
-  if (s.tab === 'hotels') return `Searching hotels in ${s.dest?.name}, ${datesText(s)}`;
+  if (s.tab === 'hotels') return `Searching stays in ${s.dest?.name}, ${datesText(s)}`;
   return s.end
     ? `Searching return flights from ${s.from?.city} to ${s.to?.city}, ${datesText(s)}`
     : `Searching one-way flights from ${s.from?.city} to ${s.to?.city}, ${short(s.start as Date)}`;

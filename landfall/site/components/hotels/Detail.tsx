@@ -37,6 +37,7 @@ import { dayMonth, dayRange, plural } from '@/lib/format';
 import { guestsLine } from '@/lib/text';
 import { MQ_DESKTOP, requestSearch, useMedia } from '@/lib/client';
 import Icon from '@/components/ui/Icon';
+import Select from '@/components/ui/Select';
 import Photo from '@/components/ui/Photo';
 import Dialog from '@/components/ui/Dialog';
 import PriceBar from '@/components/ui/PriceBar';
@@ -44,9 +45,13 @@ import ScoreBadge from '@/components/ui/ScoreBadge';
 import LandfallLine from '@/components/ui/LandfallLine';
 import { Rail, RailCard } from '@/components/ui/Rail';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import NotCharged from '@/components/booking/NotCharged';
+import { StayTerms } from '@/components/booking/StayTerms';
 import type { IconName } from '@/components/chrome/Sprite';
 import Faqs from './Faqs';
-import { PhotoSwap, Section, StayMap, amenityGroups, amenityIcon, cityName, dollars0, gettingAround, leadIndex, nightsWord, roomPhotos } from './parts';
+import { PhotoSwap, Section, StayMap, amenityGroups, amenityIcon, cityName, gettingAround, hostWord, leadIndex, nightsWord, roomPhotos } from './parts';
+import { Money, useMoney } from '@/components/chrome/Currency';
+import { SaveStay } from '@/components/ui/SaveButton';
 
 const CAT_LABEL: Record<PhotoCat, string> = { Outside: 'Outside', Rooms: 'Rooms', Inside: 'Shared spaces' };
 const CATS: PhotoCat[] = ['Outside', 'Rooms', 'Inside'];
@@ -69,13 +74,14 @@ function highlightIcon(s: string): IconName {
 
 const planMeal = (p: RatePlan) => p.board ?? (p.breakfast ? 'Breakfast included' : 'Room only');
 /* a local tax or fee the hotel collects itself, in its own currency */
-const atHotelLine = (p: RatePlan) => (p.payAtHotel ? `Plus ${fromMinor(p.payAtHotel.amount, p.payAtHotel.currency)} ${p.payAtHotel.currency} paid at the hotel` : null);
+const atHotelLine = (p: RatePlan) => (p.payAtHotel ? `Plus ${fromMinor(p.payAtHotel.amount, p.payAtHotel.currency)} ${p.payAtHotel.currency} paid at the property` : null);
 /* the plans a room can still be booked on */
 const openPlans = (r: Room) => plansFor(r).filter((p) => p.available !== false);
 
 /* check-in to check-out, drawn as a leg: the stay's itinerary */
 function StayLeg({ h, nights, dated, className }: { h: Hotel; nights: string; dated: boolean; className?: string }) {
-  const inT = h.checkIn ? `From ${h.checkIn}` : 'Ask the hotel', outT = h.checkOut ? `Until ${h.checkOut}` : 'Ask the hotel';
+  const ask = `Ask the ${hostWord(h)}`;
+  const inT = h.checkIn ? `From ${h.checkIn}` : ask, outT = h.checkOut ? `Until ${h.checkOut}` : ask;
   return (
     <div className={['h-stay', className || ''].join(' ')} role="group" aria-label={`Check-in ${inT.toLowerCase()}, check-out ${outT.toLowerCase()}${dated ? `, ${nights}` : ''}`}>
       <p className="h-stay__end"><span className="t-small t-muted">Check-in</span><b className="t-num">{inT}</b></p>
@@ -147,7 +153,7 @@ function SectionNav({ tabs }: { tabs: { id: string; label: string }[] }) {
 
 function Stars({ n }: { n: number }) {
   if (!n) return null;
-  return <span className="h-stars" role="img" aria-label={`${n}-star hotel`}>{Array.from({ length: n }, (_, i) => <Icon key={i} name="star" />)}</span>;
+  return <span className="h-stars" role="img" aria-label={`${n} stars`}>{Array.from({ length: n }, (_, i) => <Icon key={i} name="star-fill" />)}</span>;
 }
 
 export default function Detail({ hotel: h, search, dated, similar: others = [] }: { hotel: Hotel; search: StaySearch; dated: boolean; similar?: Hotel[] }) {
@@ -165,6 +171,10 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
   const [trip, setTrip] = useState('All');
   const [revSort, setRevSort] = useState<'recent' | 'high' | 'low'>('recent');
   const [openRev, setOpenRev] = useState<Record<number, boolean>>({});
+  /* prices in the display currency, whole units (refine-r4.md 6.5) */
+  const m = useMoney();
+  const dollars0 = (c: number) => m.show(c, true);
+  const about0 = (c: number) => m.label(c, true);
 
   const range = dayRange(search.checkin, search.checkout);
   const nights = nightsWord(search);
@@ -184,7 +194,7 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
   const pickedTotal = pickedPlan ? planTotal(pickedPlan) : 0;
   const guestsHref = (r: Room, plan: string) => `/hotels/${encodeURIComponent(h.id)}/guests?room=${encodeURIComponent(r.id)}&plan=${encodeURIComponent(plan)}&${stayQuery(search)}`;
   const pickedHref = pickedRoom && pick ? guestsHref(pickedRoom, pick.plan) : null;
-  const pickedLine = pick ? `${roomsWord} for ${dollars0(pickedTotal)}` : '';
+  const pickedLine = pick ? `${roomsWord} for ${about0(pickedTotal)}` : '';
 
   /* write the view to lf.recent (lib/recent.ts, Developer A's helper) */
   useEffect(() => {
@@ -243,7 +253,8 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
       <button type="button" className="a-textbtn h-avail__details" onClick={() => setRoomDialog(r)}>Room details</button>
     </>
   );
-  const termsButton = (r: Room, p: RatePlan) => (p.conditions?.length
+  /* round 6 (FARES): every dated rate has terms to read (its cancellation timeline, check-in, payment) */
+  const termsButton = (r: Room, p: RatePlan) => (dated || p.conditions?.length
     ? <button type="button" className="a-textbtn h-plan__terms" onClick={() => setTerms({ room: r, plan: p })} aria-label={`Rate terms for ${r.name}, ${p.name || planMeal(p)}`}>Rate terms</button>
     : null);
 
@@ -254,13 +265,14 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
         {dated && <Link prefetch={false} className="a-textbtn h-detail__back" href={`/hotels?${query}`}><Icon name="arrow-l" />Back to results</Link>}
         <div className={`h-arrival${dated ? ' -dated' : ''}`} id="overview">
           <header className="h-detail__head">
-            <h1 className="t-display t-h1">{h.name}</h1>
+            <h1 className="t-page">{h.name}</h1>
             <p className="h-detail__meta">
               <Stars n={h.stars} />
               {h.type && <span>{h.type}</span>}
               {(h.area || city) && <a className="a-link" href="#location">{[h.area, city].filter(Boolean).join(', ')}</a>}
               {h.score ? <a className="h-detail__score" href="#reviews"><ScoreBadge score={h.score} count={h.reviews} /></a> : null}
             </p>
+            <SaveStay hotel={h} search={search} dated={dated} total={dated && cheapest ? planTotal(cheapest) : null} nightly={dated && cheapest ? cheapest.nightly : null} photo={h.photos[lead]?.name} variant="pill" />
           </header>
 
           {nPhotos > 0 && (
@@ -299,7 +311,7 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
             <div className="h-detail__intro">
               {h.about && (
                 <div className="h-detail__about">
-                  <h2 className="t-display t-h2 h-detail__h2">About {h.name}</h2>
+                  <h2 className="t-section h-detail__h2">About {h.name}</h2>
                   {h.about.split(/\n{2,}/).map((p, i) => <p key={i} className="h-detail__desc -open">{p}</p>)}
                   {moreAbout && h.aboutMore?.map((p) => <p key={p.slice(0, 24)} className="h-detail__desc -open">{p}</p>)}
                   {h.aboutMore?.length ? <button type="button" className="a-textbtn" aria-expanded={moreAbout} onClick={() => setMoreAbout((v) => !v)}>{moreAbout ? 'Show less' : 'Read more'}</button> : null}
@@ -331,19 +343,20 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                   <div className="m-total">
                     <p className="t-small">{pickedRoom!.name}, {pickedPlan.name || planMeal(pickedPlan)}</p>
                     <div className="m-price -sm -lg">
-                      <div className="m-price__line"><span className="m-price__total t-num">{dollars0(pickedTotal)} total</span></div>
+                      <div className="m-price__line"><span className="m-price__total t-num"><Money cents={pickedTotal} whole /> total</span></div>
                       <span className="m-price__unit t-num">{roomsWord}, {nights}</span>
                       <span className="m-price__note">taxes and fees included</span>
+                      {!m.isUsd && <span className="c-pay">You pay {m.usd(pickedTotal)}</span>}
                     </div>
                     {atHotelLine(pickedPlan) && <p className="t-small t-muted">{atHotelLine(pickedPlan)}</p>}
                   </div>
-                  <ButtonLink block href={pickedHref} arrow>Reserve</ButtonLink>
+                  <div className="bk-go"><ButtonLink block href={pickedHref} arrow>Reserve</ButtonLink><NotCharged center /></div>
                 </>
               ) : (
                 <>
                   <div className="m-total">
                     <div className="m-price -sm -lg">
-                      <div className="m-price__line"><span className="m-price__total t-num">From {dollars0(planTotal(cheapest))} total</span></div>
+                      <div className="m-price__line"><span className="m-price__total t-num">From {about0(planTotal(cheapest))} total</span></div>
                       <span className="m-price__unit t-num">{dollars0(cheapest.nightly)} per night</span>
                       <span className="m-price__note">taxes and fees included</span>
                     </div>
@@ -357,7 +370,7 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
 
         <div className="h-detail__wide">
             <section className="h-section h-rooms -r3" id="rooms" aria-labelledby="rooms-h">
-              <h2 id="rooms-h" className="t-display t-h2" tabIndex={-1}>Availability</h2>
+              <h2 id="rooms-h" className="t-section" tabIndex={-1}>Availability</h2>
               <div className="h-strip" role="group" aria-label="Your search">
                 <button type="button" className="h-strip__seg" onClick={() => requestSearch('hotels', 'dates')}><Icon name="calendar" /><span><small>Dates</small><b className="t-num">{dated ? range : 'Add dates'}</b></span></button>
                 <button type="button" className="h-strip__seg" onClick={() => requestSearch('hotels', 'rooms')}><Icon name="users" /><span><small>Guests and rooms</small><b className="t-num">{guestsLine(search)}</b></span></button>
@@ -375,10 +388,10 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
               ) : dated && available.length === 0 ? (
                 <div className="m-card -pad h-rooms__none">
                   <h3 className="t-h3">No rooms left for these dates</h3>
-                  <p>{h.name} is full from {dayMonth(search.checkin)} to {dayMonth(search.checkout)}. Try other dates or look at other hotels{city ? ` in ${city}` : ''}.</p>
+                  <p>{h.name} is full from {dayMonth(search.checkin)} to {dayMonth(search.checkout)}. Try other dates or look at other stays{city ? ` in ${city}` : ''}.</p>
                   <div className="h-empty__actions">
                     <Button onClick={() => requestSearch('hotels', 'dates')}>Change dates</Button>
-                    <ButtonLink variant="ghost" href={`/hotels?${query}`}>Back to results</ButtonLink>
+                    <ButtonLink variant="outline" href={`/hotels?${query}`}>Back to results</ButtonLink>
                   </div>
                 </div>
               ) : desktop ? (
@@ -414,10 +427,10 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                               {pick && pickedPlan ? <p className="h-avail__sumline t-num"><b>{pickedLine}</b><span>{pickedRoom!.name}, {pickedPlan.name || planMeal(pickedPlan)}</span><span className="t-muted">taxes and fees included</span></p>
                                 : <p className="t-small t-muted">{dated ? 'Choose a room and rate' : 'Add dates to see prices'}</p>}
                               {!dated ? <Button block onClick={() => requestSearch('hotels', 'dates')}>Add dates</Button>
-                                : pickedHref ? <ButtonLink block href={pickedHref}>Reserve</ButtonLink>
-                                  : <Button block onClick={reserve}>Reserve</Button>}
+                                : <div className="bk-go">{pickedHref ? <ButtonLink block href={pickedHref}>Reserve</ButtonLink>
+                                  : <Button block onClick={reserve}>Reserve</Button>}<NotCharged center /></div>}
                               {reserveNote && <p className="h-avail__note" role="alert">Select a room first</p>}
-                              <p className="h-avail__points t-small t-muted"><Icon name="tick" />Taxes and fees in every total</p>
+                              <p className="h-avail__points t-small t-muted"><Icon name="tick" />Nothing added at checkout</p>
                             </div>
                           </td>
                         ) : null;
@@ -445,12 +458,11 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                               </td>
                               <td className="h-avail__select">
                                 <span className="h-sort__box h-qty">
-                                  <select aria-label={`Rooms of ${r.name}, ${p.name || planMeal(p)}`} value={sel} disabled={!dated}
+                                  <Select variant="compact" aria-label={`Rooms of ${r.name}, ${p.name || planMeal(p)}`} value={sel} disabled={!dated}
                                     onChange={(e) => choose(r.id, p.id, +e.target.value > 0)}>
                                     <option value={0}>0</option>
                                     <option value={rooms}>{`${rooms}  (${dollars0(total)})`}</option>
-                                  </select>
-                                  <Icon name="chev-d" />
+                                  </Select>
                                 </span>
                               </td>
                               {pi === 0 && reserveCell}
@@ -461,7 +473,7 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                     </tbody>
                   </table>
                 </div>
-              ) : (
+              ) : (<>
                 <ul className="h-avail__cards">
                   {h.rooms.map((r) => {
                     const plans = roomAvailable(h, r, search) ? openPlans(r) : [];
@@ -501,12 +513,14 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                     );
                   })}
                 </ul>
-              )}
+                {/* below 1025 the price bar carries Reserve; the not-charged line closes the room list */}
+                {dated && <NotCharged className="h-avail__nc" />}
+              </>)}
             </section>
 
             {h.score || reviews.length ? (
               <section className="h-section h-reviews" id="reviews" aria-labelledby="reviews-h">
-                <h2 id="reviews-h" className="t-display t-h2">Guest reviews</h2>
+                <h2 id="reviews-h" className="t-section">Guest reviews</h2>
                 {h.score ? (
                   <div className="h-reviews__top">
                     <ScoreBadge score={h.score} count={h.reviews} size="lg" />
@@ -531,11 +545,11 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                           {['All', ...trips].map((t) => <button key={t} type="button" className="a-chip" aria-pressed={trip === t} onClick={() => setTrip(t)}>{t}<span className="t-num t-muted">{t === 'All' ? reviews.length : reviews.filter((r) => r.trip === t).length}</span></button>)}
                         </div>
                       )}
-                      <label className="h-sort"><span>Sort</span>
-                        <span className="h-sort__box"><select value={revSort} onChange={(e) => setRevSort(e.target.value as typeof revSort)}>
+                      <div className="h-sort"><span id="h-sort-reviews">Sort</span>
+                        <span className="h-sort__box"><Select variant="compact" aria-labelledby="h-sort-reviews" value={revSort} onChange={(e) => setRevSort(e.target.value as typeof revSort)}>
                           <option value="recent">Most recent</option><option value="high">Highest scores</option><option value="low">Lowest scores</option>
-                        </select><Icon name="chev-d" /></span>
-                      </label>
+                        </Select></span>
+                      </div>
                     </div>
                     <ul className="h-revlist">
                       {shownReviews.map(({ r, i }) => (
@@ -603,7 +617,7 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
 
         {similar.length > 0 && (
           <section className="h-section h-similar" aria-labelledby="similar-h">
-            <Rail label={`Similar stays${city ? ` in ${city}` : ''}`} head={<h2 id="similar-h" className="t-display t-h2">Similar stays{city ? ` in ${city}` : ''}</h2>}>
+            <Rail label={`Similar stays${city ? ` in ${city}` : ''}`} head={<h2 id="similar-h" className="t-section">Similar stays{city ? ` in ${city}` : ''}</h2>}>
               {similar.map(({ x, photo }) => {
                 const plans = x.rooms.flatMap(openPlans);
                 const from = plans.length ? Math.min(...plans.map((p) => (dated && p.total !== undefined ? p.total : p.nightly))) : 0;
@@ -613,7 +627,7 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
                     <b className="h-simcard__name">{x.name}</b>
                     <span className="t-small t-muted">{[x.area, x.stars ? `${x.stars}-star ${x.type ? x.type.toLowerCase() : 'hotel'}` : x.type].filter(Boolean).join(', ')}</span>
                     {x.score ? <ScoreBadge score={x.score} count={x.reviews} /> : null}
-                    {from ? <span className="h-simcard__price t-num">{priced ? `${dollars0(from)} total` : `From ${dollars0(from)} per night`}</span> : null}
+                    {from ? <span className="h-simcard__price t-num">{priced ? `${dollars0(from)} total` : `From ${about0(from)} per night`}</span> : null}
                   </RailCard>
                 );
               })}
@@ -623,9 +637,9 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
       </div>
 
       {!desktop && dated && cheapest && (pickedHref && pick ? (
-        <PriceBar total={`${dollars0(pickedTotal)} total`} sub={`${roomsWord}, ${nights}`} note="taxes and fees included" action={<ButtonLink href={pickedHref} arrow>Reserve</ButtonLink>} />
+        <PriceBar total={<><Money cents={pickedTotal} whole /> total</>} totalLabel={`${about0(pickedTotal)} total`} sub={`${roomsWord}, ${nights}`} note="taxes and fees included" pay={m.isUsd ? undefined : `You pay ${m.usd(pickedTotal)}`} action={<ButtonLink href={pickedHref} arrow>Reserve</ButtonLink>} />
       ) : (
-        <PriceBar total={`From ${dollars0(planTotal(cheapest))} total`} sub={`${dollars0(cheapest.nightly)} per night, ${nights}`} note="taxes and fees included" action={<Button onClick={toRooms}>Choose a room</Button>} />
+        <PriceBar total={`From ${about0(planTotal(cheapest))} total`} sub={`${dollars0(cheapest.nightly)} per night, ${nights}`} note="taxes and fees included" action={<Button onClick={toRooms}>Choose a room</Button>} />
       ))}
 
       <Dialog open={dialog === 'gallery'} onClose={() => setDialog(null)} title={`Photos of ${h.name}`} wide sheet closeLabel="Close gallery">
@@ -675,10 +689,16 @@ export default function Detail({ hotel: h, search, dated, similar: others = [] }
         {terms && (
           <div className="h-roomdlg">
             <p className="t-small t-muted">{terms.room.name}, {terms.plan.name || planMeal(terms.plan)}</p>
-            <dl className="h-rules">
-              {(terms.plan.conditions ?? []).map((c, i) => <div key={`${c.title}-${i}`}><dt><Icon name="info" />{c.title || 'Terms'}</dt><dd>{c.body}</dd></div>)}
-              {atHotelLine(terms.plan) && <div><dt><Icon name="info" />At the hotel</dt><dd>{atHotelLine(terms.plan)}</dd></div>}
-            </dl>
+            {dated ? (
+              /* round 6 (FARES): the cancellation timeline, check-in and check-out, payment and what's paid at the property */
+              <StayTerms plan={{ ...terms.plan, freeCancelUntil: terms.plan.refundable ? freeCancelUntil(search, terms.plan) : null }} total={planTotal(terms.plan)}
+                checkIn={h.checkIn} checkOut={h.checkOut} host={hostWord(h)} />
+            ) : (
+              <dl className="h-rules">
+                {(terms.plan.conditions ?? []).map((c, i) => <div key={`${c.title}-${i}`}><dt><Icon name="info" />{c.title || 'Terms'}</dt><dd>{c.body}</dd></div>)}
+                {atHotelLine(terms.plan) && <div><dt><Icon name="info" />At the property</dt><dd>{atHotelLine(terms.plan)}</dd></div>}
+              </dl>
+            )}
           </div>
         )}
       </Dialog>

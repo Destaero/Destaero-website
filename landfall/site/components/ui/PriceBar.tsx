@@ -10,16 +10,18 @@ import { useEffect, type ReactNode } from 'react';
 
 /* totalLabel (group F addition): the total button's accessible name when the default doesn't fit (checkout: "Show the booking summary") */
 /* note (group F addition): a second muted line under sub, for the unit price and "taxes and fees included" */
-export default function PriceBar({ total, sub, note, onTotal, action, label = 'Price', totalLabel }: { total: string; sub?: string; note?: string; onTotal?: () => void; action: ReactNode; label?: string; totalLabel?: string }) {
+/* round 4 (refine-r4.md 6.5 and 6.7): total may be a node (<Money />: "≈ €1,190 total"), then give totalLabel;
+   pay is the "You pay US$1,284.60" line under the total when another currency is chosen */
+export default function PriceBar({ total, sub, note, pay, onTotal, action, label = 'Price', totalLabel }: { total: ReactNode; sub?: string; note?: string; pay?: string; onTotal?: () => void; action: ReactNode; label?: string; totalLabel?: string }) {
   useEffect(() => {
     document.body.classList.add('has-pricebar');
     return () => document.body.classList.remove('has-pricebar');
   }, []);
-  const inner = <><b>{total}</b>{sub && <span>{sub}</span>}{note && <span>{note}</span>}</>;
+  const inner = <><b>{total}</b>{sub && <span>{sub}</span>}{note && <span>{note}</span>}{pay && <span className="c-pay">{pay}</span>}</>;
   return (
     <div className="m-pricebar" role="region" aria-label={label}>
       {onTotal
-        ? <button type="button" className="m-pricebar__total" onClick={onTotal} aria-label={totalLabel || `${total}${sub ? `, ${sub}` : ''}, see price breakdown`}>{inner}</button>
+        ? <button type="button" className="m-pricebar__total" onClick={onTotal} aria-label={totalLabel || `${typeof total === 'string' ? total : ''}${sub ? `, ${sub}` : ''}, see price breakdown`}>{inner}</button>
         : <p className="m-pricebar__total">{inner}</p>}
       {action}
     </div>

@@ -28,6 +28,8 @@ const Schema = z.object({
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: opt(z.string().regex(/^pk_(test|live)_/)),
   STRIPE_SECRET_KEY: opt(z.string().regex(/^(sk|rk)_(test|live)_/)),
   STRIPE_WEBHOOK_SECRET: opt(z.string().regex(/^whsec_/)),
+  /* round 7: "off" hides the test card (testPayments below) even while Stripe has no keys */
+  TEST_PAYMENTS: opt(z.enum(['on', 'off'])),
 
   SMTP_HOST: opt(z.string()),
   SMTP_PORT: z.preprocess(empty, z.coerce.number().int().positive().default(587)),
@@ -88,7 +90,18 @@ export const duffelLive = () => !!env().DUFFEL_ACCESS_TOKEN?.startsWith('duffel_
 export const stripeLive = () => /^(sk|rk)_live_/.test(env().STRIPE_SECRET_KEY ?? '');
 /* real money only pays for real bookings, and real bookings only for real money */
 export const supplierLive = (supplier: 'duffel' | 'simulated') => supplier === 'duffel' && duffelLive();
+/* round 7: the test card. While Stripe has no keys and every booking is a test booking (a Duffel test token or
+   the simulated catalogue), checkout pays with a test card (server/payments/test.ts): nothing is charged anywhere
+   and the airline booking is a test one. Never with a live supplier, gone as soon as Stripe keys are set (Stripe's
+   own test cards work then), and TEST_PAYMENTS=off turns it off. */
+export const testPayments = (): boolean => !stripeConfigured() && !duffelLive() && env().TEST_PAYMENTS !== 'off';
+/* how checkout takes payment: Stripe's card fields, the test card, or not at all */
+export const paymentsMode = (): 'stripe' | 'test' | 'off' => (stripeConfigured() ? 'stripe' : testPayments() ? 'test' : 'off');
 export const appOrigin = () => new URL(env().APP_URL).origin;
+/* round 5 (design/refine-r5.md 9.2): can stays be booked? The simulated catalogue, or Duffel Stays once
+   the studio sets STAYS_LIVE=true. When false, stay promotions and prices are not shown as bookable
+   (the home page, app/page.tsx) and the stays help article says stays are coming soon. */
+export const staysOpen = (): boolean => supplyMode() === 'simulated' || process.env.STAYS_LIVE === 'true';
 
 /* ---- time budgets, from the host's request limit ----
    A request the host kills mid-way gives the customer a raw error page. So the slow supplier calls

@@ -34,6 +34,7 @@ import { money, plural } from '@/lib/format';
 import { FARE_TIERS, itineraryWarnings, type Fare, type FlightSearch, type Layover, type Offer, type Segment, type Slice } from '@/lib/travel/flights';
 import { childAges, cityById, guestsPerRoom, nightsOf, scoreWord, type Hotel, type HotelPhoto, type RatePlan, type Room, type StayCard, type StaySearch } from '@/lib/travel/hotels';
 import type { AirlineInfo, Dict, PlaceInfo } from '@/lib/travel/registry';
+import { bagOf, sameBags, type Bag, type Dims, type ExtraBag, type FareRules, type Fee, type LegBags, type PaxKind, type Rule } from '@/lib/travel/rules';
 import type {
   FlightOrderInput, FlightOrderResult, FlightSearchResult, FlightSupplier, HotelLoad, OfferQuote, RateSnapshot,
   StayBookingInput, StayBookingResult, StayQuote, StaySupplier, SupplierPassenger
@@ -112,31 +113,142 @@ function mapSlice(ds: DuffelSlice, n: Names): Slice {
 const itineraryKey = (o: DuffelOffer) =>
   o.slices.map((s) => s.segments.map((g) => `${g.marketing_carrier.iata_code ?? g.marketing_carrier.id}${g.marketing_carrier_flight_number}@${g.departing_at}`).join('+')).join('|');
 
-function penalty(c: DuffelCondition): string {
-  if (!c?.penalty_amount || !c.penalty_currency) return '';
-  const minor = toMinor(c.penalty_amount, c.penalty_currency);
-  return c.penalty_currency === appCurrency() ? money(minor) : `${c.penalty_amount} ${c.penalty_currency}`;
+/* a fee in the offer's words: "$40.00" in the app currency, otherwise "100.00 GBP" */
+function feeWords(f: Fee): string {
+  return f.currency === appCurrency() ? money(f.amount) : `${fromMinor(f.amount, f.currency)} ${f.currency}`;
 }
-const zero = (c: DuffelCondition) => !c?.penalty_amount || Number(c.penalty_amount) === 0;
 
-function mapFare(o: DuffelOffer, cabinName: string): Omit<Fare, 'id'> {
+/* ---------- round 6: the fare's rules (lib/travel/rules.ts) ----------
+   Duffel's conditions (guides, Displaying offer and order conditions): null means the airline
+   didn't say; allowed with a null penalty means allowed for a fee nobody told us; "0.00" is free.
+   Refund conditions exist only for the whole order; change conditions also per slice. */
+function ruleOf(c: DuffelCondition | undefined): Rule {
+  if (!c) return { status: 'unknown' };
+  if (!c.allowed) return { status: 'no' };
+  if (c.penalty_amount == null || !c.penalty_currency) return { status: 'allowed' };
+  const amount = toMinor(c.penalty_amount, c.penalty_currency);
+  return amount === 0 ? { status: 'free' } : { status: 'fee', fee: { amount, currency: c.penalty_currency } };
+}
+const PAX_KIND: Record<string, PaxKind> = { adult: 'adult', child: 'child', infant_without_seat: 'infant' };
+const yes = (v: unknown) => v === true || v === 'true';
+const no = (v: unknown) => v === false || v === 'false';
+
+/* included bags per leg and traveler type: Duffel lists carry_on and checked per passenger per segment
+   (quantity only, never a weight or size). A leg's allowance is the smallest across its flights. Duffel
+   has no personal-item field, so that row says the airline doesn't list it. */
+function legBags(o: DuffelOffer): LegBags[] {
+  const kindOf = new Map(o.passengers.map((p) => [p.id, PAX_KIND[p.type ?? 'adult'] ?? 'adult']));
+  const perLeg = o.slices.map((s) => {
+    const by: Partial<Record<PaxKind, { carry: number; checked: number }>> = {};
+    for (const g of s.segments) for (const sp of g.passengers ?? []) {
+      const k = kindOf.get(sp.passenger_id) ?? 'adult';
+      const count = (t: 'carry_on' | 'checked') => (sp.baggages ?? []).filter((b) => b.type === t).reduce((n, b) => n + (b.quantity || 0), 0);
+      const carry = count('carry_on'), checked = count('checked');
+      const cur = by[k];
+      by[k] = cur ? { carry: Math.min(cur.carry, carry), checked: Math.min(cur.checked, checked) } : { carry, checked };
+    }
+    const bags = (x?: { carry: number; checked: number }): Bag[] | undefined => x && [
+      { kind: 'personal', status: 'unknown', quantity: 0 },
+      x.carry ? { kind: 'cabin', status: 'included', quantity: x.carry } : { kind: 'cabin', status: 'none', quantity: 0 },
+      x.checked ? { kind: 'checked', status: 'included', quantity: x.checked } : { kind: 'checked', status: 'none', quantity: 0 }
+    ];
+    const adult = bags(by.adult) ?? bags(by.child) ?? [];
+    const child = bags(by.child), infant = bags(by.infant);
+    return { adult, child: child && !sameBags(child, adult) ? child : undefined, infant };
+  });
+  const out: LegBags[] = [];
+  perLeg.forEach((b, i) => {
+    const same = out.find((x) => JSON.stringify([x.adult, x.child, x.infant]) === JSON.stringify([b.adult, b.child, b.infant]));
+    if (same) same.legs.push(i);
+    else out.push({ legs: [i], adult: b.adult, ...(b.child ? { child: b.child } : {}), ...(b.infant ? { infant: b.infant } : {}) });
+  });
+  return out;
+}
+
+/* Wi-Fi, power and seat pitch across every flight, from the first seated traveler's cabin on each segment */
+function onboardOf(o: DuffelOffer): FareRules['onboard'] | undefined {
+  const cabins = o.slices.flatMap((s) => s.segments.map((g) => g.passengers?.[0]?.cabin?.amenities ?? null));
+  if (!cabins.length || cabins.some((c) => !c)) return undefined;
+  const wifi = cabins.map((c) => c!.wifi), power = cabins.map((c) => c!.power);
+  const out: NonNullable<FareRules['onboard']> = {};
+  if (wifi.every((w) => w && typeof w.available === 'boolean')) {
+    const on = wifi.filter((w) => w!.available);
+    out.wifi = !on.length ? 'none' : on.length < wifi.length ? 'some' : on.every((w) => w!.cost === 'free') ? 'free' : on.every((w) => w!.cost === 'paid') ? 'paid' : 'available';
+  }
+  if (power.every((p) => p && typeof p.available === 'boolean')) {
+    const on = power.filter((p) => p!.available).length;
+    out.power = !on ? 'none' : on < power.length ? 'some' : 'all';
+  }
+  const pitches = cabins.map((c) => parseInt(c!.seat?.pitch ?? '', 10));
+  if (pitches.every((p) => Number.isFinite(p) && p > 20 && p < 90)) out.pitch = Math.min(...pitches);
+  return Object.keys(out).length ? out : undefined;
+}
+
+function fareRules(o: DuffelOffer, owner: string, cabinName: string, marketing: string | null | undefined): FareRules {
+  const change = ruleOf(o.conditions?.change_before_departure), refund = ruleOf(o.conditions?.refund_before_departure);
+  const seats = o.slices.map((s) => s.conditions?.advance_seat_selection);
+  const seat: FareRules['seat'] = { status: seats.length && seats.every(yes) ? 'choose' : seats.some(no) ? 'assigned' : 'unknown' };
+  const legChange = o.slices.map((s) => (s.conditions && 'change_before_departure' in s.conditions ? ruleOf(s.conditions.change_before_departure) : null));
+  const prio = o.slices.map((s) => s.conditions?.priority_boarding);
+  const onboard = onboardOf(o);
+  return {
+    ...(o.live_mode ? {} : { sample: 'test' as const }),
+    carrier: owner, rulesUrl: o.owner.conditions_of_carriage_url ?? null,
+    cabin: marketing || cabinName, brand: o.slices[0]?.fare_brand_name ?? null,
+    bags: legBags(o), change, refund, seat,
+    ...(o.slices.length > 1 && legChange.some((r) => r && JSON.stringify(r) !== JSON.stringify(change)) ? { legChange } : {}),
+    ...(prio.length && prio.every(yes) ? { priority: true } : prio.some(no) ? { priority: false } : {}),
+    ...(onboard ? { onboard } : {})
+  };
+}
+
+/* the extra bags the airline sells with one offer (GET /air/offers/<id>?return_available_services=true):
+   one bag for one adult, per the legs its segments belong to, with the limits Duffel's metadata gives */
+export function mapExtras(o: DuffelOffer): ExtraBag[] {
+  const legOf = new Map<string, number>();
+  o.slices.forEach((s, i) => s.segments.forEach((g) => legOf.set(g.id, i)));
+  const adults = new Set(o.passengers.filter((p) => (p.type ?? 'adult') === 'adult').map((p) => p.id));
+  const out: ExtraBag[] = [];
+  for (const sv of o.available_services ?? []) {
+    if (sv.type !== 'baggage' || !sv.total_amount || !sv.total_currency) continue;
+    const m = sv.metadata ?? {};
+    const kind = m.type === 'checked' ? 'checked' : m.type === 'carry_on' ? 'cabin' : null;
+    if (!kind) continue;
+    if (sv.passenger_ids?.length && adults.size && !sv.passenger_ids.some((id) => adults.has(id))) continue;
+    const legs = [...new Set((sv.segment_ids ?? []).map((id) => legOf.get(id)).filter((x): x is number => x !== undefined))].sort((a, b) => a - b);
+    if (!legs.length) continue;
+    const d = [m.maximum_length_cm, m.maximum_height_cm, m.maximum_depth_cm];
+    const dims = d.every((x) => typeof x === 'number' && x > 0) ? (d as number[]).sort((a, b) => b - a) as Dims : null;
+    let amount: number;
+    try { amount = toMinor(sv.total_amount, sv.total_currency); } catch { continue; }
+    const x: ExtraBag = { kind, price: { amount, currency: sv.total_currency }, max: Math.max(1, sv.maximum_quantity || 1), kg: m.maximum_weight_kg || null, dims, legs };
+    if (!out.some((y) => JSON.stringify(y) === JSON.stringify(x))) out.push(x);
+  }
+  return out.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'cabin' ? -1 : 1) || a.legs[0] - b.legs[0] || a.price.amount - b.price.amount);
+}
+
+function mapFare(o: DuffelOffer, cabinName: string, owner: string): Omit<Fare, 'id'> {
   const firstSeg = o.slices[0]?.segments[0];
   const pax = firstSeg?.passengers.find((p) => o.passengers.find((x) => x.id === p.passenger_id)?.type !== 'infant_without_seat') ?? firstSeg?.passengers[0];
-  const bag = (t: 'carry_on' | 'checked') => pax?.baggages.find((b) => b.type === t)?.quantity ?? 0;
-  const carry = bag('carry_on'), checked = bag('checked');
-  const change = o.conditions?.change_before_departure ?? null, refund = o.conditions?.refund_before_departure ?? null;
-  const seatInfo = o.slices.map((s) => s.conditions?.advance_seat_selection);
-  const seat = seatInfo.every((x) => x === true) ? true : seatInfo.some((x) => x === false) ? false : null;
+  const rules = fareRules(o, owner, cabinName, pax?.cabin_class_marketing_name);
+  const first = rules.bags[0]?.adult ?? [];
+  const carry = bagOf(first, 'cabin')?.quantity ?? 0, checked = bagOf(first, 'checked')?.quantity ?? 0;
+  const { change, refund, seat } = rules;
 
+  /* the older lists and cells (filters, the traveler form), now read from the rules */
   const included: string[] = [], fee: string[] = [], notIncluded: string[] = [];
   if (carry) included.push(plural(carry, 'cabin bag', 'cabin bags')); else notIncluded.push('No cabin bag');
   if (checked) included.push(plural(checked, 'checked bag', 'checked bags')); else notIncluded.push('No checked bag');
-  if (seat === true) included.push('Choose your seat before check-in');
-  else if (seat === false) notIncluded.push('Seat assigned at check-in');
-  if (change?.allowed) (zero(change) ? included : fee).push(zero(change) ? 'Changes before departure, you pay only any fare difference' : `Changes before departure, ${penalty(change)} plus any fare difference`);
-  else if (change) notIncluded.push('Changes not allowed');
-  if (refund?.allowed) (zero(refund) ? included : fee).push(zero(refund) ? 'Refund before departure' : `Refund before departure, minus ${penalty(refund)}`);
-  else if (refund) notIncluded.push('Not refundable');
+  if (seat.status === 'choose') included.push('Choose your seat before check-in');
+  else if (seat.status === 'assigned') notIncluded.push('Seat assigned at check-in');
+  if (change.status === 'free') included.push('Changes before departure, you pay only any fare difference');
+  else if (change.status === 'fee') fee.push(`Changes before departure, ${feeWords(change.fee!)} plus any fare difference`);
+  else if (change.status === 'allowed') fee.push('Changes before departure, for a fee the airline sets, plus any fare difference');
+  else if (change.status === 'no') notIncluded.push('Changes not allowed');
+  if (refund.status === 'free') included.push('Refund before departure');
+  else if (refund.status === 'fee') fee.push(`Refund before departure, minus ${feeWords(refund.fee!)}`);
+  else if (refund.status === 'allowed') fee.push('Refund before departure, minus a fee the airline sets');
+  else if (refund.status === 'no') notIncluded.push('Not refundable');
 
   const supplierTotal = toMinor(o.total_amount, o.total_currency);
   const total = withMarkup(supplierTotal);
@@ -150,11 +262,14 @@ function mapFare(o: DuffelOffer, cabinName: string): Omit<Fare, 'id'> {
       personal: '',
       cabin: carry ? plural(carry, 'cabin bag', 'cabin bags') : 'Not included',
       checked: checked ? plural(checked, 'checked bag', 'checked bags') : 'Not included',
-      seat: seat === true ? 'Choose before check-in' : seat === false ? 'Assigned at check-in' : '',
-      changes: !change ? '' : !change.allowed ? 'Not allowed' : zero(change) ? 'Free, you pay any fare difference' : `For a fee: ${penalty(change)} plus any fare difference`,
-      refunds: !refund ? '' : !refund.allowed ? 'Not refundable' : zero(refund) ? 'Refundable' : `Refundable, minus ${penalty(refund)}`
+      seat: seat.status === 'choose' ? 'Choose before check-in' : seat.status === 'assigned' ? 'Assigned at check-in' : '',
+      changes: change.status === 'unknown' ? '' : change.status === 'no' ? 'Not allowed' : change.status === 'free' ? 'Free, you pay any fare difference'
+        : change.status === 'fee' ? `For a fee: ${feeWords(change.fee!)} plus any fare difference` : 'For a fee: set by the airline, plus any fare difference',
+      refunds: refund.status === 'unknown' ? '' : refund.status === 'no' ? 'Not refundable' : refund.status === 'free' ? 'Refundable'
+        : refund.status === 'fee' ? `Refundable, minus ${feeWords(refund.fee!)}` : 'Refundable, minus a fee the airline sets'
     },
-    has: { cabin: carry > 0, checked: checked > 0, change: !!change?.allowed, refund: !!refund?.allowed, seat: seat === true },
+    rules,
+    has: { cabin: carry > 0, checked: checked > 0, change: change.status !== 'no' && change.status !== 'unknown', refund: refund.status !== 'no' && refund.status !== 'unknown', seat: seat.status === 'choose' },
     base: total - tax, tax, total
   };
 }
@@ -175,7 +290,7 @@ function groupOffers(offers: DuffelOffer[], s: FlightSearch, searchId: string, s
     const fares: Omit<Fare, 'id'>[] = [];
     const seen = new Set<string>();
     for (const o of list) {
-      const f = mapFare(o, cabinLabel(s.cabin));
+      const f = mapFare(o, cabinLabel(s.cabin), n.airline(o.owner));
       const sig = fareSignature(f) + f.name.toLowerCase();
       if (seen.has(sig)) continue;
       seen.add(sig);
@@ -236,7 +351,7 @@ function supplyErrorFromDuffel(e: DuffelApiError): SupplyError {
      Duffel to switch it on). Nothing was booked; the operator has to act, so log it loudly. */
   if (e.status === 401 || e.status === 403) {
     log.error('duffel.access_denied', { status: e.status, code: c, message: e.message });
-    return new SupplyError('unavailable', e.message);
+    return new SupplyError('unavailable', e.message, false, { reason: 'access_denied' });
   }
   return new SupplyError('not_confirmed', e.message);
 }
@@ -348,6 +463,17 @@ export const duffelFlights: FlightSupplier = {
   async getDocuments(orderId: string) {
     const { data } = await duffel<DuffelOrder>('GET', `/air/orders/${encodeURIComponent(orderId)}`, { retry: true });
     return orderResult(data).documents;
+  },
+
+  /* round 6: the extra bags the airline sells with this fare; null when Duffel couldn't say */
+  async extras(offerId: string): Promise<ExtraBag[] | null> {
+    try {
+      const { data: o } = await duffel<DuffelOffer>('GET', `/air/offers/${encodeURIComponent(offerId)}`, { query: { return_available_services: true }, timeoutMs: 15000, retry: true });
+      return mapExtras(o);
+    } catch (e) {
+      if (e instanceof DuffelApiError) { log.warn('duffel.extras_failed', { status: e.status, code: e.code }); return null; }
+      throw e;
+    }
   }
 };
 
@@ -388,6 +514,14 @@ function km(a: [number, number], b: [number, number]): number {
 /* a rate the site can sell: paid now, from the Duffel balance, in the app currency */
 const bookable = (r: DuffelRate) => r.payment_type === 'pay_now' && r.available_payment_methods?.includes('balance') && r.total_currency === appCurrency();
 
+/* the last whole day a timeline step covers: "before 2026-12-17T00:00Z" ends on Dec 16 */
+function lastDay(before: string): string {
+  const day = before.slice(0, 10);
+  if (!/T00:00(:00)?(\.0+)?(Z|[+-]00:?00)?$/.test(before)) return day;
+  const d = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10) - 1));
+  return d.toISOString().slice(0, 10);
+}
+
 function mapRate(r: DuffelRate, s: StaySearch): RatePlan {
   const supplierTotal = toMinor(r.total_amount, r.total_currency);
   const total = withMarkup(supplierTotal);
@@ -405,7 +539,11 @@ function mapRate(r: DuffelRate, s: StaySearch): RatePlan {
     name: r.name?.trim() || `${board}, ${refundable ? 'free cancellation' : 'non-refundable'}`,
     nightly: Math.round(total / nights), total, tax,
     refundable, breakfast, board,
-    freeCancelUntil: full ? full.before.slice(0, 10) : null,
+    freeCancelUntil: full ? lastDay(full.before) : null,
+    /* round 6: every step still ahead, with what comes back on the customer's price (the same share as the supplier refunds) */
+    cancelSteps: (r.cancellation_timeline ?? []).filter((c) => Date.parse(c.before) > now && c.currency === r.total_currency)
+      .sort((a, b) => Date.parse(a.before) - Date.parse(b.before))
+      .map((c) => { const back = toMinor(c.refund_amount, c.currency); return { until: lastDay(c.before), refund: back >= supplierTotal ? total : Math.round((back * total) / Math.max(1, supplierTotal)), currency: appCurrency() }; }),
     payAtHotel: r.due_at_accommodation_amount && Number(r.due_at_accommodation_amount) > 0 && r.due_at_accommodation_currency
       ? { amount: toMinor(r.due_at_accommodation_amount, r.due_at_accommodation_currency), currency: r.due_at_accommodation_currency } : null,
     conditions: (r.conditions ?? []).map((c) => ({ title: stripHtml(c.title), body: stripHtml(c.description) })).filter((c) => c.body),

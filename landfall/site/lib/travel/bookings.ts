@@ -11,6 +11,8 @@ import type { Cabin } from '@/lib/cabins';
 import type { Amounts, FareId, Pax, Slice } from '@/lib/travel/flights';
 import type { StaySearch } from '@/lib/travel/hotels';
 import type { Dict } from '@/lib/travel/registry';
+import type { FareRules } from '@/lib/travel/rules';
+import type { CancelStep } from '@/lib/travel/hotels';
 
 /* pending: payment taken, the airline or hotel is still confirming; completed: the trip is over */
 export type Status = 'confirmed' | 'pending' | 'changed' | 'canceled' | 'completed' | 'failed';
@@ -36,6 +38,8 @@ export type FlightBooking = Common & {
   /* refund in minor units when the fare allows cancelling online, otherwise null */
   refund: number | null;
   conditions?: { change: string; refund: string };
+  /* round 6: the fare's rules as booked (bags, changes, refunds, seats); older bookings have only conditions */
+  rules?: FareRules;
   dict: Dict;
 };
 
@@ -52,6 +56,8 @@ export type StayBooking = Common & {
   amounts: { room: number; tax: number; total: number };
   payAtHotel?: { amount: number; currency: string } | null;
   freeCancelUntil: string | null;
+  /* round 6: the rate's cancellation timeline as booked (older bookings have only freeCancelUntil) */
+  cancelSteps?: CancelStep[];
   conditions?: { title: string; body: string }[];
 };
 

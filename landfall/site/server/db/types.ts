@@ -37,7 +37,7 @@ export type BookingRow = {
   confirmed_at: string | null; cancelled_at: string | null; created_at: string; updated_at: string;
 };
 export type PaymentRow = {
-  id: string; booking_id: string; provider: 'stripe'; intent_id: string; status: PaymentStatus;
+  id: string; booking_id: string; provider: 'stripe' | 'test'; intent_id: string; status: PaymentStatus;
   amount: number; currency: string; amount_refunded: number; card_brand: string | null; card_last4: string | null;
   failure_code: string | null; decline_code: string | null; authorized_at: string | null; captured_at: string | null;
   cancelled_at: string | null; created_at: string; updated_at: string;
@@ -58,6 +58,10 @@ export type ContactMessageRow = {
   message: string; ip_hash: string | null; created_at: string;
 };
 export type RateLimitRow = { key: string; window_start: string; hits: number };
+/* round 6 (20261123100000_account_extras.sql) */
+export type AccountDetailsRow = { user_id: string; details: Json; sensitive_enc: string | null; created_at: string; updated_at: string };
+export type SavedItemKind = 'flight' | 'stay' | 'destination';
+export type SavedItemRow = { id: string; user_id: string; kind: SavedItemKind; item_key: string; payload: Json; created_at: string };
 
 export type Database = {
   public: {
@@ -75,6 +79,8 @@ export type Database = {
       email_log: Table<EmailLogRow, 'template' | 'to_email' | 'subject'>;
       contact_messages: Table<ContactMessageRow, 'name' | 'email' | 'message'>;
       rate_limits: Table<RateLimitRow, 'key' | 'window_start' | 'hits'>;
+      account_details: Table<AccountDetailsRow, 'user_id'>;
+      saved_items: Table<SavedItemRow, 'user_id' | 'kind' | 'item_key'>;
     };
     Views: { [_ in never]: never };
     Functions: {

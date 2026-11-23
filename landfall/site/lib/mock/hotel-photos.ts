@@ -37,12 +37,14 @@ export const SHARED: PoolPhoto[] = [
 /* outside and water photos by city slug (the city where it meets the water) */
 export const CITY: Record<string, PoolPhoto[]> = {
   lisbon: [{ name: 'destinations/lisbon-tagus-golden', caption: 'Lisbon and the Tagus nearby' }, { name: 'hero/lisbon-alfama-river', caption: 'Alfama and the river nearby' }],
-  rome: [{ name: 'destinations/rome-tiber-bridge', caption: 'the Tiber nearby' }],
-  'new-york': [{ name: 'destinations/new-york-brooklyn-night', caption: 'the East River nearby' }, { name: 'hero/new-york-harbour', caption: 'the harbor nearby' }],
-  'mexico-city': [{ name: 'destinations/mexico-city-xochimilco', caption: 'the canals at Xochimilco' }],
-  tokyo: [{ name: 'destinations/tokyo-bridge-night', caption: 'the river nearby' }],
-  'cape-town': [{ name: 'destinations/cape-town-camps-bay', caption: 'Camps Bay nearby' }, { name: 'hero/cape-town-waterfront', caption: 'the waterfront nearby' }]
+  rome: [{ name: 'destinations/rome-colosseum', caption: 'the Colosseum in Rome' }],
+  'new-york': [{ name: 'destinations/new-york-one-wtc', caption: 'Lower Manhattan across the Hudson' }, { name: 'hero/new-york-lower-manhattan', caption: 'Lower Manhattan from the harbor' }],
+  'mexico-city': [{ name: 'home/mexico-city-bellas-artes', caption: 'the Palacio de Bellas Artes' }, { name: 'destinations/mexico-city-xochimilco', caption: 'the canals at Xochimilco' }],
+  tokyo: [{ name: 'destinations/tokyo-tower-day', caption: 'Tokyo Tower and the city' }],
+  'cape-town': [{ name: 'destinations/cape-town-camps-bay', caption: 'Camps Bay nearby' }, { name: 'hero/cape-town-table-mountain', caption: 'Table Mountain above the city' }]
 };
+/* Round 5 (refine-r5.md 11.3): the home page's stay cards lead with a property photo by type instead
+   (STAY_POOL in lib/mock/home.ts, stays/* files); these city photos are only the stay pages' outside photos. */
 
 /* The lead photo for each card in the order shown: a hotel's own lead unless the card
    before it (or the one before that) shows the same photo, then its next photo. */

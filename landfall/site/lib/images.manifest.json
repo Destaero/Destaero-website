@@ -1,4 +1,117 @@
 {
+ "auth/cape-town-clifton": {
+  "webp": [
+   [
+    480,
+    600
+   ],
+   [
+    800,
+    1000
+   ],
+   [
+    1200,
+    1500
+   ],
+   [
+    1600,
+    2000
+   ]
+  ],
+  "fallback": {
+   "src": "/images/auth/cape-town-clifton-800.jpg",
+   "w": 800,
+   "h": 1000
+  }
+ },
+ "auth/new-york-one-wtc": {
+  "webp": [
+   [
+    480,
+    600
+   ],
+   [
+    800,
+    1000
+   ],
+   [
+    1200,
+    1500
+   ],
+   [
+    1600,
+    2000
+   ]
+  ],
+  "fallback": {
+   "src": "/images/auth/new-york-one-wtc-800.jpg",
+   "w": 800,
+   "h": 1000
+  }
+ },
+ "benefits/airport-window": {
+  "webp": [
+   [
+    480,
+    270
+   ],
+   [
+    800,
+    450
+   ],
+   [
+    1200,
+    675
+   ]
+  ],
+  "fallback": {
+   "src": "/images/benefits/airport-window-800.jpg",
+   "w": 800,
+   "h": 450
+  }
+ },
+ "benefits/packing-suitcase": {
+  "webp": [
+   [
+    480,
+    270
+   ],
+   [
+    800,
+    450
+   ],
+   [
+    1200,
+    675
+   ]
+  ],
+  "fallback": {
+   "src": "/images/benefits/packing-suitcase-800.jpg",
+   "w": 800,
+   "h": 450
+  }
+ },
+ "benefits/terminal-bright": {
+  "webp": [
+   [
+    480,
+    270
+   ],
+   [
+    800,
+    450
+   ],
+   [
+    1200,
+    675
+   ]
+  ],
+  "fallback": {
+   "src": "/images/benefits/terminal-bright-800.jpg",
+   "w": 800,
+   "h": 450
+  }
+ },
  "destinations/cape-town-camps-bay": {
   "webp": [
    [
@@ -62,70 +175,107 @@
    "h": 500
   }
  },
- "destinations/new-york-brooklyn-night": {
+ "destinations/new-york-one-wtc": {
   "webp": [
    [
     480,
-    300
+    320
    ],
    [
     800,
-    500
+    533
    ],
    [
     1200,
-    750
+    800
+   ],
+   [
+    1600,
+    1067
    ]
   ],
   "fallback": {
-   "src": "/images/destinations/new-york-brooklyn-night-800.jpg",
+   "src": "/images/destinations/new-york-one-wtc-800.jpg",
    "w": 800,
-   "h": 500
+   "h": 533
   }
  },
- "destinations/rome-tiber-bridge": {
+ "destinations/rome-colosseum": {
   "webp": [
    [
     480,
-    300
+    320
    ],
    [
     800,
-    500
+    533
    ],
    [
     1200,
-    750
+    800
+   ],
+   [
+    1600,
+    1067
    ]
   ],
   "fallback": {
-   "src": "/images/destinations/rome-tiber-bridge-800.jpg",
+   "src": "/images/destinations/rome-colosseum-800.jpg",
    "w": 800,
-   "h": 500
+   "h": 533
   }
  },
- "destinations/tokyo-bridge-night": {
+ "destinations/tokyo-tower-day": {
   "webp": [
    [
     480,
-    300
+    320
    ],
    [
     800,
-    500
+    533
    ],
    [
     1200,
-    750
+    800
+   ],
+   [
+    1600,
+    1067
    ]
   ],
   "fallback": {
-   "src": "/images/destinations/tokyo-bridge-night-800.jpg",
+   "src": "/images/destinations/tokyo-tower-day-800.jpg",
    "w": 800,
-   "h": 500
+   "h": 533
   }
  },
- "hero/cape-town-waterfront": {
+ "help/departures-board": {
+  "webp": [
+   [
+    480,
+    320
+   ],
+   [
+    800,
+    533
+   ],
+   [
+    1200,
+    800
+   ],
+   [
+    1600,
+    1067
+   ]
+  ],
+  "fallback": {
+   "src": "/images/help/departures-board-800.jpg",
+   "w": 800,
+   "h": 533
+  }
+ },
+ "hero/cape-town-table-mountain": {
   "webp": [
    [
     960,
@@ -138,10 +288,14 @@
    [
     2400,
     1600
+   ],
+   [
+    3200,
+    2133
    ]
   ],
   "fallback": {
-   "src": "/images/hero/cape-town-waterfront-1600.jpg",
+   "src": "/images/hero/cape-town-table-mountain-1600.jpg",
    "w": 1600,
    "h": 1067
   }
@@ -159,6 +313,10 @@
    [
     2400,
     1600
+   ],
+   [
+    3200,
+    2133
    ]
   ],
   "fallback": {
@@ -167,25 +325,29 @@
    "h": 1067
   }
  },
- "hero/new-york-harbour": {
+ "hero/new-york-lower-manhattan": {
   "webp": [
    [
     960,
-    470
+    600
    ],
    [
     1600,
-    784
+    1000
    ],
    [
     2400,
-    1176
+    1500
+   ],
+   [
+    3200,
+    2000
    ]
   ],
   "fallback": {
-   "src": "/images/hero/new-york-harbour-1600.jpg",
+   "src": "/images/hero/new-york-lower-manhattan-1600.jpg",
    "w": 1600,
-   "h": 784
+   "h": 1000
   }
  },
  "home/amsterdam-canal": {
@@ -313,7 +475,7 @@
    "h": 600
   }
  },
- "home/cancun-sea": {
+ "home/cancun-hotel-zone": {
   "webp": [
    [
     480,
@@ -333,7 +495,28 @@
    ]
   ],
   "fallback": {
-   "src": "/images/home/cancun-sea-800.jpg",
+   "src": "/images/home/cancun-hotel-zone-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "home/cape-town-bloubergstrand": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ]
+  ],
+  "fallback": {
+   "src": "/images/home/cape-town-bloubergstrand-800.jpg",
    "w": 800,
    "h": 600
   }
@@ -388,7 +571,7 @@
    "h": 600
   }
  },
- "home/lisbon-cais-sodre": {
+ "home/lisbon-tram-baixa": {
   "webp": [
    [
     480,
@@ -412,7 +595,7 @@
    ]
   ],
   "fallback": {
-   "src": "/images/home/lisbon-cais-sodre-1200.jpg",
+   "src": "/images/home/lisbon-tram-baixa-1200.jpg",
    "w": 1200,
    "h": 800
   }
@@ -467,7 +650,7 @@
    "h": 600
   }
  },
- "home/miami-beach": {
+ "home/mexico-city-bellas-artes": {
   "webp": [
    [
     480,
@@ -487,7 +670,32 @@
    ]
   ],
   "fallback": {
-   "src": "/images/home/miami-beach-800.jpg",
+   "src": "/images/home/mexico-city-bellas-artes-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "home/miami-ocean-drive": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ],
+   [
+    1600,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/home/miami-ocean-drive-800.jpg",
    "w": 800,
    "h": 600
   }
@@ -513,6 +721,31 @@
   ],
   "fallback": {
    "src": "/images/home/nairobi-park-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "home/new-york-hudson": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ],
+   [
+    1600,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/home/new-york-hudson-800.jpg",
    "w": 800,
    "h": 600
   }
@@ -567,7 +800,7 @@
    "h": 600
   }
  },
- "home/rio-sugarloaf": {
+ "home/rio-sugarloaf-day": {
   "webp": [
    [
     480,
@@ -587,12 +820,12 @@
    ]
   ],
   "fallback": {
-   "src": "/images/home/rio-sugarloaf-800.jpg",
+   "src": "/images/home/rio-sugarloaf-day-800.jpg",
    "w": 800,
    "h": 600
   }
  },
- "home/singapore-bay": {
+ "home/rome-colosseum-golden": {
   "webp": [
    [
     480,
@@ -612,12 +845,12 @@
    ]
   ],
   "fallback": {
-   "src": "/images/home/singapore-bay-800.jpg",
+   "src": "/images/home/rome-colosseum-golden-800.jpg",
    "w": 800,
    "h": 600
   }
  },
- "home/sydney-harbour": {
+ "home/singapore-merlion": {
   "webp": [
    [
     480,
@@ -637,7 +870,57 @@
    ]
   ],
   "fallback": {
-   "src": "/images/home/sydney-harbour-800.jpg",
+   "src": "/images/home/singapore-merlion-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "home/sydney-opera-house": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ],
+   [
+    1600,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/home/sydney-opera-house-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "home/tokyo-tower-golden": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ],
+   [
+    1600,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/home/tokyo-tower-golden-800.jpg",
    "w": 800,
    "h": 600
   }
@@ -1517,46 +1800,46 @@
    "h": 533
   }
  },
- "pages/harbour-dawn-boats": {
+ "pages/airport-window": {
   "webp": [
    [
     480,
-    320
+    360
    ],
    [
     800,
-    533
+    600
    ],
    [
     1200,
-    800
+    900
    ]
   ],
   "fallback": {
-   "src": "/images/pages/harbour-dawn-boats-800.jpg",
+   "src": "/images/pages/airport-window-800.jpg",
    "w": 800,
-   "h": 533
+   "h": 600
   }
  },
- "pages/harbour-first-light": {
+ "pages/packing-suitcase": {
   "webp": [
    [
+    480,
+    360
+   ],
+   [
     800,
-    343
+    600
    ],
    [
     1200,
-    514
-   ],
-   [
-    1600,
-    686
+    900
    ]
   ],
   "fallback": {
-   "src": "/images/pages/harbour-first-light-1200.jpg",
-   "w": 1200,
-   "h": 514
+   "src": "/images/pages/packing-suitcase-800.jpg",
+   "w": 800,
+   "h": 600
   }
  },
  "pages/quay-colunas": {
@@ -1580,7 +1863,65 @@
    "h": 933
   }
  },
- "promo/ferry-deck-puget-sound": {
+ "pages/window-wing-coast": {
+  "webp": [
+   [
+    800,
+    533
+   ],
+   [
+    1400,
+    933
+   ],
+   [
+    2000,
+    1333
+   ],
+   [
+    2800,
+    1867
+   ],
+   [
+    3200,
+    2133
+   ]
+  ],
+  "fallback": {
+   "src": "/images/pages/window-wing-coast-1400.jpg",
+   "w": 1400,
+   "h": 933
+  }
+ },
+ "pages/wing-over-mountains": {
+  "webp": [
+   [
+    800,
+    343
+   ],
+   [
+    1200,
+    514
+   ],
+   [
+    1600,
+    686
+   ],
+   [
+    2400,
+    1029
+   ],
+   [
+    2800,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/pages/wing-over-mountains-1200.jpg",
+   "w": 1200,
+   "h": 514
+  }
+ },
+ "stays/apartment-kitchen-shelves": {
   "webp": [
    [
     480,
@@ -1596,12 +1937,12 @@
    ]
   ],
   "fallback": {
-   "src": "/images/promo/ferry-deck-puget-sound-800.jpg",
+   "src": "/images/stays/apartment-kitchen-shelves-800.jpg",
    "w": 800,
    "h": 600
   }
  },
- "promo/lighthouse-pier-namerikawa": {
+ "stays/pool-turquoise-sea": {
   "webp": [
    [
     480,
@@ -1617,12 +1958,12 @@
    ]
   ],
   "fallback": {
-   "src": "/images/promo/lighthouse-pier-namerikawa-800.jpg",
+   "src": "/images/stays/pool-turquoise-sea-800.jpg",
    "w": 800,
    "h": 600
   }
  },
- "promo/utrecht-canal-dining": {
+ "stays/resort-palm-pool": {
   "webp": [
    [
     480,
@@ -1638,7 +1979,200 @@
    ]
   ],
   "fallback": {
-   "src": "/images/promo/utrecht-canal-dining-800.jpg",
+   "src": "/images/stays/resort-palm-pool-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "stays/room-balcony-trees": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ]
+  ],
+  "fallback": {
+   "src": "/images/stays/room-balcony-trees-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "stays/room-white-bed": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ]
+  ],
+  "fallback": {
+   "src": "/images/stays/room-white-bed-800.jpg",
+   "w": 800,
+   "h": 600
+  }
+ },
+ "types/aparthotel-city-view": {
+  "webp": [
+   [
+    400,
+    533
+   ],
+   [
+    600,
+    800
+   ],
+   [
+    900,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/types/aparthotel-city-view-600.jpg",
+   "w": 600,
+   "h": 800
+  }
+ },
+ "types/apartment-living-room": {
+  "webp": [
+   [
+    400,
+    533
+   ],
+   [
+    600,
+    800
+   ],
+   [
+    900,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/types/apartment-living-room-600.jpg",
+   "w": 600,
+   "h": 800
+  }
+ },
+ "types/boutique-bedroom": {
+  "webp": [
+   [
+    400,
+    533
+   ],
+   [
+    600,
+    800
+   ],
+   [
+    900,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/types/boutique-bedroom-600.jpg",
+   "w": 600,
+   "h": 800
+  }
+ },
+ "types/guesthouse-riad-pool": {
+  "webp": [
+   [
+    400,
+    533
+   ],
+   [
+    600,
+    800
+   ],
+   [
+    900,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/types/guesthouse-riad-pool-600.jpg",
+   "w": 600,
+   "h": 800
+  }
+ },
+ "types/hotel-white-modern": {
+  "webp": [
+   [
+    400,
+    533
+   ],
+   [
+    600,
+    800
+   ],
+   [
+    900,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/types/hotel-white-modern-600.jpg",
+   "w": 600,
+   "h": 800
+  }
+ },
+ "types/resort-infinity-pool": {
+  "webp": [
+   [
+    400,
+    533
+   ],
+   [
+    600,
+    800
+   ],
+   [
+    900,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/types/resort-infinity-pool-600.jpg",
+   "w": 600,
+   "h": 800
+  }
+ },
+ "why/wing-over-clouds": {
+  "webp": [
+   [
+    480,
+    360
+   ],
+   [
+    800,
+    600
+   ],
+   [
+    1200,
+    900
+   ],
+   [
+    1600,
+    1200
+   ]
+  ],
+  "fallback": {
+   "src": "/images/why/wing-over-clouds-800.jpg",
    "w": 800,
    "h": 600
   }

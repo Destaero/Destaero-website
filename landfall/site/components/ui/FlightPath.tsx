@@ -8,6 +8,8 @@
    CSS only, so it stays smooth while results load (runs off the main
    thread): the plane follows the arc with offset-path, turning with it
    (offset-rotate auto; the icon faces right). The dotted line is static.
+   r5 polish: the plane is plane-route, an original top-down airliner
+   (Sprite.tsx) drawn facing right, so no extra turn is needed.
    Reduced motion: no flight, the plane rests on the route.
    Decorative: the text next to it says what is happening.
    ===================================================================== */
@@ -26,7 +28,7 @@ export default function FlightPath({ from, to, mode = 'loop', className = '' }: 
           <circle className="a-route__end" cx="6" cy="34" r="3" />
           <circle className="a-route__end -to" cx="174" cy="34" r="3" />
         </svg>
-        <span className="a-route__plane"><Icon name="plane" /></span>
+        <span className="a-route__plane"><Icon name="plane-route" /></span>
       </span>
       {to && <span className="a-route__code t-num">{to}</span>}
     </div>

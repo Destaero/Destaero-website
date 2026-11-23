@@ -36,7 +36,7 @@ import { supplierLive } from '@/server/env';
 import { unseal } from '@/server/crypto';
 import { log } from '@/server/log';
 import { flightSupplier, staySupplier } from '@/server/supply';
-import { captureIntent, cardOf, releaseIntent, retrieveIntent } from '@/server/payments/stripe';
+import { captureIntent, cardOf, releaseIntent, retrieveIntent } from '@/server/payments';
 import { addEvent, bookingById, paymentFor, saveDocuments, updatePayment } from '@/server/bookings/store';
 import { sendBookingConfirmation } from '@/server/email/bookings';
 import type { BookingRow, BookingStatus } from '@/server/db/types';
@@ -146,11 +146,13 @@ export async function fulfil(bookingId: string, source: 'client' | 'webhook' | '
       return out(b, 'processing');
     }
     if (e.code === 'insufficient_balance') log.error('ALERT duffel_balance_empty', { bookingId: b.id, reference: b.reference });
+    /* round 7: a phone number the airline refused is its own code, so checkout can ask for that one fix */
+    const code = e.code === 'invalid_passengers' && (e.detail.codes as string[] | undefined)?.includes('invalid_phone_number') ? 'invalid_phone' : e.code;
     /* a refusal on a retry may be our own earlier booking: ask once more before releasing */
     if (b.fulfilment_attempts > 1) result = await lookup(b).catch(() => null);
     if (!result) {
-      await failAndRelease(b, pi, e.code, mine);
-      return out(b, 'failed', e.code);
+      await failAndRelease(b, pi, code, mine);
+      return out(b, 'failed', code);
     }
   }
 

@@ -1,64 +1,76 @@
 /* =====================================================================
-   Landfall (working name, a placeholder): trending, browse, popular
+   Landfall (working name, a placeholder): trending, popular searches, types
+   Round 5 (design/refine-r5.md 9.6, 9.9): the region browser is now the
+   "Popular searches" section (id popular; the old browse anchors stay as
+   empty spans) and the round-3 accordion of popular searches is gone.
+   Property types are portrait photo tiles. With stays not bookable
+   (staysOpen() false) no stay price shows: the region cards keep their
+   flight link only, the city list lists flights, and "Stays people are
+   booking" leaves Stays mode.
    Round 3, A6, A7 and A9.
    - Trending: Landfall's route board, not another photo grid. Two columns
      of 6 rows at 1440; each route's landfall line grows with its flight
      time, scaled to the longest route on the board (the concept made
      visible). Rows are links to the search for next weekend.
-   - Browse: text tabs with the landfall line (By region, By city, and in
-     Hotels mode By property type), roving tabindex and arrow keys.
-   - Popular searches: 24 accordion cards in 3 columns, one open per
-     column, each led by the city's photo with the city below, opening to
-     priced or named links to real searches. Six show at first (two per
-     column), then "Show all".
-   Data: lib/mock/home.ts. Copy: round3-spec.md A6, A7, A9.
+   - Popular searches: text tabs with the landfall line (By region, By
+     city), roving tabindex and arrow keys.
+   Data: lib/mock/home.ts. Copy: round3-spec.md A6 and A7, refine-r5.md 9.
    ===================================================================== */
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Icon from '@/components/ui/Icon';
 import Photo, { hasPhoto } from '@/components/ui/Photo';
 import LandfallLine from '@/components/ui/LandfallLine';
 import ScoreBadge from '@/components/ui/ScoreBadge';
-import { Rail, RailCard } from '@/components/ui/Rail';
+import { Rail } from '@/components/ui/Rail';
+import SectionHead from '@/components/ui/SectionHead';
 import { ModeSwap, useMode } from '@/components/home/Mode';
 import { setSearch } from '@/components/search/store';
 import { readRecent } from '@/lib/recent';
-import { flightHref, hm, hotelsHref, REGIONS4, stopsText, usd, type HomeData } from '@/lib/mock/home';
+import { flightHref, hm, hotelsHref, REGIONS4, stopsText, type HomeData } from '@/lib/mock/home';
+/* round 4 (refine-r4.md 6.5): whole US dollars in the data, printed in the display currency:
+   say() inside sentences and names ("from about €380"), fig() for standalone figures ("≈ €380") */
+import { useMoney } from '@/components/chrome/Currency';
 
 /* ---------- Trending ---------- */
 function TrendFlights({ data }: { data: HomeData }) {
+  const m = useMoney();
+  const say = (n: number) => m.label(n * 100, true);
+  const fig = (n: number) => m.show(n * 100, true);
   const [more, setMore] = useState(false);
   const max = Math.max(...data.trendRoutes.map((r) => r.minutes));
   return (
     <>
-      <h2 className="t-display t-h2" id="trend-title-flights">Routes people are booking</h2>
-      <p className="o-sec__sub t-small">Who flies each route from London, and the lowest return fare for one adult this week</p>
+      {/* FIX1 (honesty): the fares are fixed demo figures in lib/mock/home.ts, so no booking, airline or weekly claim */}
+      <SectionHead id="trend-title-flights" title="Popular routes from London"
+        sub="Return fares for one adult in economy. Prices are checked again before you pay." />
       <ol className={`m-board${more ? ' is-open' : ''}`}>
         {data.trendRoutes.map((r) => (
           <li key={r.code}>
-            <a className="m-board__row" href={r.href} aria-label={`London to ${r.city}, ${stopsText(r.stops)}, ${hm(r.minutes)}, ${r.airlines} airlines, return from ${usd(r.fare)}`}>
+            <a className="m-board__row" href={r.href} aria-label={`London to ${r.city}, ${stopsText(r.stops)}, ${hm(r.minutes)}, return from ${say(r.fare)}`}>
               <span className="m-board__tile">{r.photo && hasPhoto(r.photo.name) ? <Photo name={r.photo.name} sizes="48px" alt="" box={false} /> : <span className="t-code">{r.code}</span>}</span>
-              <span className="m-board__name"><span className="m-board__title">London to {r.city}</span><span className="m-board__meta t-num">{stopsText(r.stops).replace(/^n/, 'N')}, {hm(r.minutes)}, {r.airlines} airlines</span></span>
+              <span className="m-board__name"><span className="m-board__title">London to {r.city}</span><span className="m-board__meta t-num">{stopsText(r.stops).replace(/^n/, 'N')}, {hm(r.minutes)}</span></span>
               <span className="m-board__line"><LandfallLine grow={r.minutes / max} /></span>
-              <span className="m-board__price"><span className="m-board__amount t-num">{usd(r.fare)}</span><span className="m-board__unit">return</span></span>
+              <span className="m-board__price"><span className="m-board__amount t-num">{fig(r.fare)}</span><span className="m-board__unit">return</span></span>
             </a>
           </li>
         ))}
       </ol>
-      <button type="button" className="a-button -ghost m-board__more" onClick={() => setMore(true)} hidden={more}>Show 6 more</button>
+      <button type="button" className="a-button -ghost m-board__more" onClick={() => setMore(true)} hidden={more}>Show 6 more routes</button>
     </>
   );
 }
 
 function TrendStays({ data }: { data: HomeData }) {
+  const m = useMoney();
+  const say = (n: number) => m.label(n * 100, true);
+  const fig = (n: number) => m.show(n * 100, true);
   const [city, setCity] = useState('All');
   const [more, setMore] = useState(false);
   const rows = data.trendStays.filter((h) => city === 'All' || h.city === city);
   const max = Math.max(...data.trendStays.map((h) => h.nights));
   return (
     <>
-      <h2 className="t-display t-h2" id="trend-title-hotels">Stays people are booking</h2>
-      <p className="o-sec__sub t-small">The most reviewed places to stay this month, with the price for 4 nights</p>
+      <SectionHead id="trend-title-hotels" title="Popular stays" sub="Well-reviewed places, priced for 4 nights" />
       <div className="m-chiprow" role="toolbar" aria-label="Filter stays by city">
         {[{ slug: 'All', name: 'All' }, ...data.topStayCities].map((c) => (
           <button key={c.slug} type="button" className="a-chip" aria-pressed={city === c.slug} onClick={() => setCity(c.slug)}>{c.name}</button>
@@ -71,7 +83,7 @@ function TrendStays({ data }: { data: HomeData }) {
               <span className="m-board__tile">{h.photo ? <Photo name={h.photo.name} sizes="48px" alt="" box={false} grade={false} /> : null}</span>
               <span className="m-board__name"><span className="m-board__title">{h.name}</span><span className="m-board__meta">{h.area}, {h.cityName}</span>{h.score ? <span className="m-board__phonescore"><ScoreBadge score={h.score} count={h.reviews ?? undefined} compact /></span> : null}</span>
               <span className="m-board__line -score">{h.score ? <ScoreBadge score={h.score} count={h.reviews ?? undefined} /> : <LandfallLine grow={h.nights / max} label={`${h.nights} nights`} />}</span>
-              <span className="m-board__price"><span className="m-board__amount t-num">{usd(h.nightly)} a night</span><span className="m-board__unit t-num">{usd(h.total)} for {h.nights} nights</span></span>
+              <span className="m-board__price"><span className="m-board__amount t-num">{fig(h.nightly)} a night</span><span className="m-board__unit t-num">{fig(h.total)} for {h.nights} nights</span></span>
             </a>
           </li>
         ))}
@@ -81,28 +93,27 @@ function TrendStays({ data }: { data: HomeData }) {
   );
 }
 
-export function Trending({ data }: { data: HomeData }) {
+export function Trending({ data, staysOpen = true }: { data: HomeData; staysOpen?: boolean }) {
   const mode = useMode();
   return (
-    <section className="o-sec o-trend" id="trending" aria-labelledby={`trend-title-${mode}`}>
+    <section className={`o-sec o-trend${staysOpen ? '' : ' -only-flights'}`} id="trending" aria-labelledby={`trend-title-${mode}`}>
       <div className="l-container">
-        <ModeSwap flights={<TrendFlights data={data} />} hotels={<TrendStays data={data} />} />
+        <ModeSwap flights={<TrendFlights data={data} />} hotels={staysOpen ? <TrendStays data={data} /> : null} />
       </div>
     </section>
   );
 }
 
-/* ---------- Browse ---------- */
-type BTab = 'region' | 'city' | 'types';
+/* ---------- Popular searches (the region browser) ---------- */
+type BTab = 'region' | 'city';
 
-function BrowsePane({ mode, data, initial }: { mode: 'flights' | 'hotels'; data: HomeData; initial?: BTab }) {
-  const tabs: { id: BTab; label: string }[] = [{ id: 'region', label: 'By region' }, { id: 'city', label: 'By city' }, ...(mode === 'hotels' ? [{ id: 'types' as BTab, label: 'By property type' }] : [])];
-  const [tab, setTab] = useState<BTab>(initial && tabs.some((t) => t.id === initial) ? initial : 'region');
+function BrowsePane({ mode, data, staysOpen }: { mode: 'flights' | 'hotels'; data: HomeData; staysOpen: boolean }) {
+  const m = useMoney();
+  const say = (n: number) => m.label(n * 100, true);
+  const tabs: { id: BTab; label: string }[] = [{ id: 'region', label: 'By region' }, { id: 'city', label: 'By city' }];
+  const [tab, setTab] = useState<BTab>('region');
   const [region, setRegion] = useState<string>(REGIONS4[0]);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [recentPlace, setRecentPlace] = useState('');
-  useEffect(() => { if (initial && tabs.some((t) => t.id === initial)) setTab(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const r = readRecent().find((e) => e.params.place); if (r) setRecentPlace(r.params.place); }, []);
   const id = (t: BTab) => `browse-${mode}-${t}`;
   function key(e: React.KeyboardEvent, i: number) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -112,11 +123,13 @@ function BrowsePane({ mode, data, initial }: { mode: 'flights' | 'hotels'; data:
     refs.current[j]?.focus();
   }
   const d = data.dates;
-  const cities = data.cities.filter((c) => c.flies || c.hotels);
+  /* stays links and prices only while stays can be booked */
+  const stays = staysOpen && mode === 'hotels';
+  const cities = data.cities.filter((c) => c.flies || (staysOpen && c.hotels));
   return (
     <>
-      <h2 className="t-display t-h2" id={`browse-title-${mode}`}>{mode === 'flights' ? 'Find your way in' : 'Find a place to stay'}</h2>
-      <div className="a-texttabs o-browse__tabs" role="tablist" aria-label={mode === 'flights' ? 'Browse flights' : 'Browse stays'}>
+      <SectionHead id={`popular-title-${mode}`} title="Popular searches" sub={staysOpen ? 'Flights and stays from London, by region or by city' : 'Flights from London, by region or by city'} />
+      <div className="a-texttabs o-browse__tabs" role="tablist" aria-label={stays ? 'Popular stay searches' : 'Popular flight searches'}>
         {tabs.map((t, i) => (
           <button key={t.id} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" className="a-texttab" id={`${id(t.id)}-tab`} aria-controls={id(t.id)} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)} onKeyDown={(e) => key(e, i)}>{t.label}</button>
@@ -135,8 +148,8 @@ function BrowsePane({ mode, data, initial }: { mode: 'flights' | 'hotels'; data:
                 <span className="m-tile__city">{c.name}</span>
                 <span className="m-tile__meta">{c.country}, {hm(c.minutes)} from London</span>
                 <span className="m-tile__links">
-                  {c.flies && <a className="a-link t-num" href={flightHref(c.code, d.depart, d.ret)}>Flights from {usd(c.fare)}</a>}
-                  {c.hotels && c.rate && <a className="a-link t-num" href={hotelsHref(c.slug, d.checkin, d.checkout)}>Hotels from {usd(c.rate)} a night</a>}
+                  {c.flies && <a className="a-link t-num" href={flightHref(c.code, d.depart, d.ret)}>Flights from {say(c.fare)}</a>}
+                  {staysOpen && c.hotels && c.rate && <a className="a-link t-num" href={hotelsHref(c.slug, d.checkin, d.checkout)}>Stays from {say(c.rate)} a night</a>}
                 </span>
                 </span>
               </li>
@@ -147,110 +160,79 @@ function BrowsePane({ mode, data, initial }: { mode: 'flights' | 'hotels'; data:
       {tab === 'city' && (
         <div className="o-browse__panel" role="tabpanel" id={id('city')} aria-labelledby={`${id('city')}-tab`} tabIndex={0}>
           <ul className="m-citylist">
-            {[...cities].filter((c) => (mode === 'flights' ? c.flies : c.hotels)).sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
+            {[...cities].filter((c) => (stays ? c.hotels : c.flies)).sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
               <li key={c.code}>
-                <a href={mode === 'flights' ? flightHref(c.code, d.depart, d.ret) : hotelsHref(c.slug, d.checkin, d.checkout)}>
+                <a href={stays ? hotelsHref(c.slug, d.checkin, d.checkout) : flightHref(c.code, d.depart, d.ret)}>
                   <span className="m-citylist__name">{c.name}</span>
-                  <span className="m-citylist__price t-num">{mode === 'flights' ? `Return from ${usd(c.fare)}` : `From ${usd(c.rate ?? 0)} a night`}</span>
+                  <span className="m-citylist__price t-num">{stays ? `From ${say(c.rate ?? 0)} a night` : `Return from ${say(c.fare)}`}</span>
                 </a>
               </li>
             ))}
           </ul>
         </div>
       )}
-      {tab === 'types' && (
-        <div className="o-browse__panel" role="tabpanel" id={id('types')} aria-labelledby={`${id('types')}-tab`}>
-          <Rail label="Property types" className="-types">
-            {data.types.map((t) => (
-              <RailCard key={t.type} href={recentPlace ? `/hotels?place=${recentPlace}&type=${encodeURIComponent(t.type)}` : `/hotels?type=${encodeURIComponent(t.type)}`} photo={t.photo!.name} alt="" ratio="4/5" sizes="(min-width: 1025px) 296px, 62vw">
-                <span className="m-railcard__title">{t.plural}</span>
-                <span className="m-railcard__meta t-num">{t.count} {t.count === 1 ? 'stay' : 'stays'}{t.from ? `, from ${usd(t.from)} a night` : ''}</span>
-              </RailCard>
-            ))}
-          </Rail>
-        </div>
-      )}
     </>
   );
 }
 
-export function Browse({ data }: { data: HomeData }) {
+export function Browse({ data, staysOpen = true }: { data: HomeData; staysOpen?: boolean }) {
   const mode = useMode();
-  const [initial, setInitial] = useState<BTab | undefined>(undefined);
+  /* the round-3 "#browse-types" link now lands on the property types */
   useEffect(() => {
     const on = () => {
       if (location.hash !== '#browse-types') return;
       setSearch({ tab: 'hotels' });
-      setInitial('types');
-      window.setTimeout(() => document.getElementById('browse')?.scrollIntoView({ block: 'start' }), 60);
+      window.setTimeout(() => document.getElementById('property-types')?.scrollIntoView({ block: 'start' }), 60);
     };
     on();
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
   return (
-    <section className="o-sec o-browse" id="browse" aria-labelledby={`browse-title-${mode}`}>
+    <section className="o-sec o-browse" id="popular" aria-labelledby={`popular-title-${mode}`}>
+      <span id="browse" className="o-anchor" aria-hidden="true" />
       <span id="browse-types" className="o-anchor" aria-hidden="true" />
       <div className="l-container">
-        <ModeSwap flights={<BrowsePane mode="flights" data={data} />} hotels={<BrowsePane mode="hotels" data={data} initial={initial} />} />
+        <ModeSwap flights={<BrowsePane mode="flights" data={data} staysOpen={staysOpen} />} hotels={<BrowsePane mode="hotels" data={data} staysOpen={staysOpen} />} />
       </div>
     </section>
   );
 }
 
-/* ---------- Popular searches ---------- */
-function PopularPane({ mode, data }: { mode: 'flights' | 'hotels'; data: HomeData }) {
-  const cards = data.popular.filter((c) => (mode === 'flights' ? true : c.hotels && c.stays.length));
-  const per = Math.ceil(cards.length / 3);
-  const cols = [cards.slice(0, per), cards.slice(per, per * 2), cards.slice(per * 2)];
-  const [open, setOpen] = useState<(string | null)[]>([null, null, null]);
-  const [all, setAll] = useState(false);
-  const d = data.dates;
+/* ---------- Browse by property type (Varun, 2026-11-21, after Booking.com's) ----------
+   A rail of the property types, each led by a photo of the type itself. A short line says what each
+   type is, instead of a count or a price: those would come from the demo catalogue, not a live search.
+   A card opens hotel results for the type (in the city searched last, when there is one).
+   Round 6 (Varun: "remove the boutique hotels to increase the card sizes"): five tiles, one row that fills the
+   container at 1025 and up, a wider rail below (home.css 9.6). */
+const TYPE_LINE: Record<string, string> = {
+  Hotel: 'Front desk and daily service',
+  Guesthouse: 'Home-style stays with a host',
+  Apartment: 'Space to spread out and your own kitchen',
+  Aparthotel: 'An apartment with hotel service',
+  Resort: 'Pools, beaches and everything on site'
+};
+export function PropertyTypes({ data, staysOpen = true }: { data: HomeData; staysOpen?: boolean }) {
+  const [recentPlace, setRecentPlace] = useState('');
+  useEffect(() => { const r = readRecent().find((e) => e.params.place); if (r) setRecentPlace(r.params.place); }, []);
+  if (!data.types.length) return null;
   return (
-    <>
-      <h2 className="t-display t-h2" id={`popular-title-${mode}`}>Popular searches</h2>
-      <p className="o-sec__sub t-small">{mode === 'flights' ? `Flights in ${cards.length} cities, with the lowest prices we found this week` : `Hotels in ${cards.length} cities, with the lowest prices we found this week`}</p>
-      <div className={`m-popular${all ? ' is-all' : ''}`}>
-        {cols.map((col, ci) => (
-          <ul key={ci} className="m-popular__col">
-            {col.map((c) => {
-              const isOpen = open[ci] === c.code;
-              const pid = `pop-${mode}-${c.code}`;
-              const rows = mode === 'flights'
-                ? [...c.routes, { text: `All flights to ${c.city}, return from ${usd(c.fare)}`, href: flightHref(c.code, d.depart, d.ret) }]
-                : [...c.stays, { text: `All hotels in ${c.city}${c.rate ? `, from ${usd(c.rate)} a night` : ''}`, href: hotelsHref(c.slug, d.checkin, d.checkout) }];
-              return (
-                <li key={c.code} className={`m-pop${isOpen ? ' is-open' : ''}`}>
-                  <h3 className="m-pop__h">
-                    <button type="button" className="m-pop__btn" aria-expanded={isOpen} aria-controls={pid} onClick={() => setOpen((o) => o.map((v, i) => (i === ci ? (isOpen ? null : c.code) : v)))}>
-                      {/* the photo sits inside the button (a span: a div isn't allowed there), so the whole card opens it */}
-                      {c.photo && hasPhoto(c.photo) && <span className="a-photo -grade m-pop__photo" aria-hidden="true"><Photo name={c.photo} alt="" box={false} sizes="(min-width: 1025px) 400px, (min-width: 641px) 50vw, 100vw" /></span>}
-                      <span className="m-pop__row">
-                        <span className="m-pop__city">{c.city}</span><span className="m-pop__country">{c.country}</span>
-                        <Icon name={isOpen ? 'minus' : 'plus'} />
-                      </span>
-                    </button>
-                  </h3>
-                  <div className="m-pop__panel" id={pid} hidden={!isOpen}>
-                    <ul>{rows.map((r) => <li key={r.text}><a href={r.href} className="t-num">{r.text}</a></li>)}</ul>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ))}
-      </div>
-      {cards.length > 6 && <button type="button" className="a-button -ghost m-popular__all" onClick={() => { setAll(true); window.setTimeout(() => document.getElementById(`pop-${mode}-${cols[0][2]?.code}`)?.previousElementSibling?.querySelector('button')?.focus(), 30); }} hidden={all}>Show all {cards.length} cities</button>}
-    </>
-  );
-}
-
-export function Popular({ data }: { data: HomeData }) {
-  const mode = useMode();
-  return (
-    <section className="o-sec o-popular" id="popular" aria-labelledby={`popular-title-${mode}`}>
+    <section className="o-sec o-types" id="property-types" aria-labelledby="types-title">
       <div className="l-container">
-        <ModeSwap flights={<PopularPane mode="flights" data={data} />} hotels={<PopularPane mode="hotels" data={data} />} />
+        <Rail label="Property types" className="-types" head={<>
+          <SectionHead id="types-title" title="Browse by property type"
+            sub={staysOpen ? 'From full-service hotels to apartments with a kitchen' : 'Hotels, resorts, apartments and more, to look at now and book once stays open.'} />
+        </>}>
+          {data.types.map((t) => (
+            <a key={t.type} className="m-type" href={recentPlace ? `/hotels?place=${recentPlace}&type=${encodeURIComponent(t.type)}` : `/hotels?type=${encodeURIComponent(t.type)}`}>
+              <Photo name={t.photo!.name} alt="" fx={t.photo!.fx} fy={t.photo!.fy} className="m-type__photo" sizes="(min-width: 1440px) 232px, (min-width: 1025px) 18vw, (min-width: 641px) 264px, 192px" />
+              <span className="m-type__label">
+                <span className="m-type__name">{t.plural}</span>
+                <span className="m-type__line">{TYPE_LINE[t.type] ?? ''}</span>
+              </span>
+            </a>
+          ))}
+        </Rail>
       </div>
     </section>
   );

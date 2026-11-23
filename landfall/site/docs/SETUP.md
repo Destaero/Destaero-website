@@ -94,6 +94,8 @@ Hotels in test mode: pick **"Duffel test hotels"** in the destination list. It o
 
    Bookings complete without this. The webhook is the safety net for a customer who closes the tab mid-payment.
 
+Before Stripe is set up: while the Stripe keys are empty and the Duffel token is a test one (or the simulated catalogue is on), checkout shows a **test card** instead of Stripe's fields. Pay books a Duffel test order, and receipts say "Test card ending 4242". No money moves anywhere. It turns itself off as soon as the Stripe keys are set, and never runs with a `duffel_live_` token. To hide it sooner, set `TEST_PAYMENTS=off`. `/api/health` shows which one checkout is using (`payments`).
+
 Test cards (any future expiry date, any CVC):
 - `4242 4242 4242 4242`: succeeds.
 - `4000 0025 0000 3155`: asks for 3-D Secure.

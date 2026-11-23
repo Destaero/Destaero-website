@@ -4,7 +4,7 @@
    - PhotoSwap: one photo at a time with Previous and Next (shown on
      hover and focus at 1025 and up, always below) and a dot line;
    - StayMap: OpenStreetMap tiles toned to the palette (Kasa's map),
-     price pins as white pills that turn teal with an ink label;
+     price pins as white pills that turn action blue with a white label;
    - HotelCard: Kasa's row card with the price rule (total first);
    - StayBreakdown: the price breakdown dialog for a room;
    - amenity icons, amenity groups and the "Getting around" lines
@@ -18,13 +18,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { cityById, nightsOf, type Hotel, type Room, type StayAmounts, type StaySearch } from '@/lib/travel/hotels';
-import { money, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
+import { Money, useMoney } from '@/components/chrome/Currency';
 import type { IconName } from '@/components/chrome/Sprite';
 import Icon from '@/components/ui/Icon';
 import Photo from '@/components/ui/Photo';
 import Dialog from '@/components/ui/Dialog';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { requestSearch } from '@/lib/client';
+import { SaveStay } from '@/components/ui/SaveButton';
 
 const AMENITY_ICON: Record<string, IconName> = {
   'Free wifi': 'wifi', 'Breakfast': 'coffee', 'Breakfast available': 'coffee', 'Roof terrace': 'glass', 'Air conditioning': 'snow',
@@ -79,6 +81,8 @@ export const gettingAround = (id: string) => GETTING_AROUND[id];
 
 export const cityName = (id: string) => cityById(id)?.name ?? id;
 export const starLine = (h: Hotel) => [h.area, cityName(h.city), h.stars ? `${h.stars}-star ${(h.type ?? 'hotel').toLowerCase()}` : h.type].filter(Boolean).join(', ');
+/* round 4 (refine-r4.md 11): "the hotel" only for a property whose type is hotel, otherwise "the property" */
+export const hostWord = (h: Pick<Hotel, 'type'>) => (h.type && /(^|\s)hotel$/i.test(h.type) ? 'hotel' : 'property');
 export const hotelHref = (id: string, s: StaySearch | null, q?: string) => `/hotels/${id}${s ? `?${q}` : ''}`;
 export const nightsWord = (s: StaySearch) => plural(nightsOf(s), 'night', 'nights');
 
@@ -280,6 +284,7 @@ export function HotelCard({ hotel, total, nightly, search, query, freeCancel, on
   return (
     <article className={['m-card h-card', active ? 'is-active' : ''].join(' ')} onMouseEnter={() => onHover?.(hotel.id)} onMouseLeave={() => onHover?.(null)}>
       <PhotoSwap photos={hotelPhotos(hotel)} label={`Photos of ${hotel.name}`} sizes="(min-width: 1025px) 252px, (min-width: 641px) 40vw, 100vw" className="h-card__photo" />
+      <SaveStay hotel={hotel} search={search} dated={!!search && total !== null} total={total} nightly={nightly} photo={hotelPhotos(hotel)[0]?.name} />
       <div className="h-card__body">
         <H className="h-card__name"><Link prefetch={false} href={href} className="h-card__link">{hotel.name}</Link></H>
         <p className="h-card__area">{starLine(hotel)}</p>
@@ -300,20 +305,24 @@ export function HotelCard({ hotel, total, nightly, search, query, freeCancel, on
   );
 }
 /* the price rule in whole dollars, as copy.md writes cards: "$744 total", "$186 per night", "taxes and fees included" */
+/* round 4: in the display currency, "≈ €690 total" (refine-r4.md 6.5) */
 export function CardPrice({ total, nightly, className }: { total: number; nightly: number; className?: string }) {
+  const m = useMoney();
   return (
     <div className={['m-price -sm', className || ''].join(' ')}>
-      <div className="m-price__line"><span className="m-price__total">{dollars0(total)} total</span></div>
-      <span className="m-price__unit">{dollars0(nightly)} per night</span>
+      <div className="m-price__line"><span className="m-price__total"><Money cents={total} whole /> total</span></div>
+      <span className="m-price__unit">{m.show(nightly, true)} per night</span>
       <span className="m-price__note">taxes and fees included</span>
     </div>
   );
 }
-/* whole dollars on cards, as copy.md writes them ("$744 total", "$186 per night") */
+/* whole dollars on cards, as copy.md writes them ("$744 total", "$186 per night"); screens print through useMoney() (round 4) */
 export const dollars0 = (c: number) => `$${Math.round(c / 100).toLocaleString('en-US')}`;
 
 /* ---- price breakdown for a room ---- */
 export function StayBreakdown({ open, onClose, amounts, search }: { open: boolean; onClose: () => void; amounts: StayAmounts; search: StaySearch }) {
+  const m = useMoney();
+  const money = m.show;
   return (
     <Dialog open={open} onClose={onClose} title="Price breakdown" sheet closeLabel="Close">
       <dl className="h-breakdown">
@@ -321,7 +330,8 @@ export function StayBreakdown({ open, onClose, amounts, search }: { open: boolea
         <div><dt>Taxes and fees</dt><dd className="t-num">{money(amounts.tax)}</dd></div>
         <div className="-total"><dt>Total</dt><dd className="t-num">{money(amounts.total)}</dd></div>
       </dl>
-      <p className="t-small t-muted h-breakdown__note">Tourist tax, if the city charges one, is paid at the hotel.</p>
+      {!m.isUsd && <p className="c-pay">You pay {m.usd(amounts.total)}</p>}
+      <p className="t-small t-muted h-breakdown__note">Tourist tax, if the city charges one, is paid at the property.</p>
     </Dialog>
   );
 }
@@ -330,7 +340,7 @@ export function StayBreakdown({ open, onClose, amounts, search }: { open: boolea
 export function Section({ id, title, children, className }: { id?: string; title: string; children: ReactNode; className?: string }) {
   return (
     <section id={id} className={['h-section', className || ''].join(' ')} aria-labelledby={id ? `${id}-h` : undefined}>
-      <h2 id={id ? `${id}-h` : undefined} className="t-display t-h2">{title}</h2>
+      <h2 id={id ? `${id}-h` : undefined} className="t-section">{title}</h2>
       {children}
     </section>
   );

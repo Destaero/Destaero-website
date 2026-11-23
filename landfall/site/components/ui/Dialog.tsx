@@ -1,7 +1,7 @@
 /* =====================================================================
    Landfall (working name, a placeholder): dialogs and sheets
    Kasa's dialog: centred, radius 16, ink 40% backdrop with blur, a
-   Newsreader title and a 44px round close. sheet: full-screen below
+   Graphik title and a 44px round close. sheet: full-screen below
    1025 with a fixed footer (filters, sort, price breakdown at 390).
    The conventions' dialog pattern: rendered into <body>, the app wrapper
    goes inert, focus moves to the close button (or initialFocus), Tab
@@ -15,7 +15,8 @@
 'use client';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { prefersReducedMotion, setAppInert, trapTab } from '@/lib/client';
+import { MQ_DESKTOP, prefersReducedMotion, setAppInert, trapTab } from '@/lib/client';
+import { useSheetBack } from '@/lib/sheetBack';
 import Icon from './Icon';
 
 type Props = {
@@ -29,6 +30,10 @@ export default function Dialog({ open, onClose, title, children, footer, sheet, 
   const closeRef = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  /* below 1025 a sheet is full screen: phone Back closes it (lib/sheetBack.ts) */
+  const [phone, setPhone] = useState(false);
+  useEffect(() => { if (open) setPhone(!window.matchMedia(MQ_DESKTOP).matches); }, [open]);
+  useSheetBack(open && !!sheet && phone && dismissable, onClose);
 
   useEffect(() => {
     if (open) {

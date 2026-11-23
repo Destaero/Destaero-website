@@ -3,16 +3,19 @@
    1. Keeps the Supabase session fresh: reads the auth cookies, lets
       @supabase/ssr refresh an expiring token, and writes the new cookies
       on the response (Server Components can't write cookies themselves).
-   2. Account pages (/account, /bookings) need a session: without one the
-      visitor goes to /login?next=<the page>. Their data routes check the
-      session again on the server; this only spares a flash of empty page.
+   2. Account pages (/account, a booking's page /bookings/<ref>) need a
+      session: without one the visitor goes to /login?next=<the page>.
+      Their data routes check the session again on the server; this only
+      spares a flash of empty page. Round 6: Trips itself (/bookings) is
+      open signed out, for its "Sign in to see your trips" card, the saves
+      kept on this device and "Find your booking" (guest bookings).
    3. Gives each browser an anonymous visitor id (cookie lf_vid) for search caches.
    Static files, webhooks and the scheduled job skip all of this.
    ===================================================================== */
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
-const PROTECTED = [/^\/account(\/|$)/, /^\/bookings(\/|$)/];
+const PROTECTED = [/^\/account(\/|$)/, /^\/bookings\/[^/]/];
 
 /* an anonymous id per browser, so search caches are never shared between customers (server/http.ts visitorKey) */
 const VISITOR = 'lf_vid';

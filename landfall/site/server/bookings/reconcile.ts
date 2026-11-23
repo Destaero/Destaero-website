@@ -19,6 +19,9 @@
    4. Flights confirmed without e-tickets: the order is fetched again; the
       tickets are saved and the customer gets the "e-tickets ready" email.
    5. Emails that failed are sent again (5 attempts at most).
+   5b. Round 7: trip reminders (up to 3 days before a trip starts) and
+      check-in reminders (flights, the day before), once each, unless
+      the account turned them off under Communications.
    6. Expired search caches and old rate-limit rows are deleted.
    ===================================================================== */
 import 'server-only';
@@ -26,10 +29,11 @@ import { adminDb } from '@/server/db/supabase';
 import { log } from '@/server/log';
 import { functionLimitMs, supplierBookingTimeoutMs } from '@/server/env';
 import { flightSupplier } from '@/server/supply';
-import { retrieveIntent } from '@/server/payments/stripe';
+import { retrieveIntent } from '@/server/payments';
 import { addEvent, bookingById, documentsFor, paymentFor, saveDocuments, updateBooking } from '@/server/bookings/store';
 import { capture, fulfil, needsReview, release, transition } from '@/server/bookings/fulfil';
-import { sendBookingConfirmation, sendTicketsIssued } from '@/server/email/bookings';
+import { sendBookingConfirmation, sendReminder, sendTicketsIssued } from '@/server/email/bookings';
+import type { BookingRow } from '@/server/db/types';
 import { deliver } from '@/server/email/send';
 
 const BATCH = 20;
@@ -47,7 +51,7 @@ export async function reconcile(): Promise<ReconcileReport> {
   const db = adminDb();
   const started = Date.now();
   const elapsed = () => Date.now() - started;
-  const report: ReconcileReport = { completed: 0, expired: 0, retried: 0, review: 0, captured: 0, released: 0, tickets: 0, emails: 0, purged: 0, errors: 0, skipped: 0 };
+  const report: ReconcileReport = { completed: 0, expired: 0, retried: 0, review: 0, captured: 0, released: 0, tickets: 0, emails: 0, reminders: 0, purged: 0, errors: 0, skipped: 0 };
   const safely = async (what: string, fn: () => Promise<void>) => {
     if (elapsed() > stopAtMs()) { report.skipped++; return; }
     try { await fn(); } catch (e) { report.errors++; log.error('reconcile.step', { what, error: e }); }
@@ -122,7 +126,9 @@ export async function reconcile(): Promise<ReconcileReport> {
   }
 
   /* 5. emails to send again */
-  const { data: failed } = await db.from('email_log').select('*').eq('status', 'failed').lt('attempts', 5).lt('created_at', minutesAgo(1)).order('created_at').limit(BATCH);
+  /* reminders retry in their own step (5b), which checks Communications first */
+  const { data: failed } = await db.from('email_log').select('*').eq('status', 'failed').lt('attempts', 5).lt('created_at', minutesAgo(1))
+    .not('template', 'in', '(trip_reminder,checkin_reminder)').order('created_at').limit(BATCH);
   for (const m of failed ?? []) await safely(`email ${m.id}`, async () => {
     if (m.template === 'booking_confirmed' && m.booking_id) await sendBookingConfirmation(m.booking_id);
     else if (m.template === 'tickets_issued' && m.booking_id) await sendTicketsIssued(m.booking_id);
@@ -133,6 +139,9 @@ export async function reconcile(): Promise<ReconcileReport> {
     report.emails++;
   });
 
+  /* 5b. round 7: reminders */
+  await safely('reminders', async () => { report.reminders = await reminders(stopAtMs() - elapsed()); });
+
   /* 6. caches */
   await safely('purge', async () => {
     const { data } = await db.rpc('purge_expired');
@@ -141,4 +150,62 @@ export async function reconcile(): Promise<ReconcileReport> {
 
   log.info('reconcile.done', { ...report, ms: elapsed() });
   return report;
+}
+
+/* ---------- round 7: trip and check-in reminders ----------
+   Confirmed bookings whose trip starts within 3 days (UTC dates: the job runs every 5 minutes, so a
+   reminder goes out early in the day it becomes due). A flight starting tomorrow or today gets the
+   check-in reminder instead of the trip reminder; a trip reminder waits until a day after the booking
+   (the confirmation has just gone), a check-in reminder two hours. Each email goes once (its dedupe
+   key); the ones already sent are skipped before any email is built. */
+const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const startOf = (b: BookingRow) => ((b.summary ?? {}) as { search?: { depart?: string; checkin?: string } }).search?.[b.kind === 'flight' ? 'depart' : 'checkin'] ?? '';
+type Comms = { reminders?: boolean; checkin?: boolean };
+
+async function reminders(budgetMs: number): Promise<number> {
+  const db = adminDb();
+  const started = Date.now();
+  const rows: BookingRow[] = [];
+  for (const [kind, path] of [['flight', 'summary->search->>depart'], ['stay', 'summary->search->>checkin']] as const) {
+    const { data, error } = await db.from('bookings').select('*').eq('status', 'confirmed').eq('kind', kind)
+      .gte(path as 'id', day(0)).lte(path as 'id', day(3)).order('confirmed_at').limit(100);
+    if (error) throw new Error(`reminders.${kind}: ${error.message}`);
+    rows.push(...(data ?? []));
+  }
+  if (!rows.length) return 0;
+
+  const due: { b: BookingRow; kind: 'trip' | 'checkin' }[] = [];
+  for (const b of rows) {
+    const start = startOf(b);
+    const since = Date.now() - Date.parse(b.confirmed_at ?? b.created_at);
+    if (b.kind === 'flight' && start <= day(1)) { if (since > 2 * 3600e3) due.push({ b, kind: 'checkin' }); }
+    else if (start > day(0) && since > 24 * 3600e3) due.push({ b, kind: 'trip' });
+  }
+  if (!due.length) return 0;
+
+  /* what each account chose under Communications (no row: both on) */
+  const users = [...new Set(due.map((d) => d.b.user_id).filter((u): u is string => !!u))];
+  const comms = new Map<string, Comms>();
+  if (users.length) {
+    const { data } = await db.from('account_details').select('user_id, details').in('user_id', users);
+    for (const r of data ?? []) comms.set(r.user_id, ((r.details ?? {}) as { comms?: Comms }).comms ?? {});
+  }
+  const keys = due.map((d) => `${d.kind}_reminder:${d.b.id}`);
+  /* sent already, or tried 5 times (an address the mail service refuses): never again */
+  const { data: done } = await db.from('email_log').select('dedupe_key, status, attempts').in('dedupe_key', keys);
+  const sent = new Set((done ?? []).filter((r) => r.status === 'sent' || r.status === 'logged' || r.attempts >= 5).map((r) => r.dedupe_key));
+
+  let n = 0;
+  for (const { b, kind } of due) {
+    if (Date.now() - started > budgetMs) break;
+    if (sent.has(`${kind}_reminder:${b.id}`)) continue;
+    const c = b.user_id ? comms.get(b.user_id) ?? {} : {};
+    if ((kind === 'trip' ? c.reminders : c.checkin) === false) continue;
+    try {
+      if (await sendReminder(b.id, kind)) n++;
+    } catch (e) {
+      log.error('reminders.send', { bookingId: b.id, kind, error: e });
+    }
+  }
+  return n;
 }

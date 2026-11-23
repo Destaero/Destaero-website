@@ -36,11 +36,14 @@ export const flightTraveler = z.object({
   bornOn: isoDate,
   gender: z.enum(['m', 'f']),
   type: z.enum(['adult', 'child', 'infant']),
+  /* round 7: fromAccount instead of a number uses the passport number saved in the signed-in customer's
+     account (sealed there, never sent to the browser); the country and expiry come with it from the form */
   passport: z.object({
-    number: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{5,20}$/, 'letters and digits only'),
+    number: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{5,20}$/, 'letters and digits only').optional(),
+    fromAccount: z.literal(true).optional(),
     country: z.string().trim().toUpperCase().refine(isCountryCode, 'unknown country'),
     expiresOn: isoDate
-  }).nullable().optional(),
+  }).refine((p) => !!p.number !== !!p.fromAccount, { message: 'a passport number or fromAccount, not both', path: ['number'] }).nullable().optional(),
   /* save this traveler to the signed-in customer's profile */
   save: z.boolean().optional()
 }).refine((t) => t.given.length + t.family.length <= 40, { message: 'given and family name together can be 40 characters at most', path: ['family'] });

@@ -1,6 +1,14 @@
 /* =====================================================================
    Landfall (working name, a placeholder): the search card (Kasa)
-   One white card with labelled fields (Expedia technique). Each field
+   One white card. Its first row holds the product tabs, Flights and
+   Stays, over a hairline, with one landfall line that slides to the
+   selected tab (Expedia's tabs inside the card, Priceline's sliding
+   underline; refine-r4.md section 7). Round 5 (refine-r5.md section 6):
+   the tabs sit centred, a two-tone spot icon over the label; at 1025 and
+   up the fields share one 52px bar with the Search button inside it
+   (visible word "Search", the product in its accessible name); below
+   1025 they are separate 48px boxes. Each field: a leading 20px icon, a
+   12px label over the 15px value (From takes off, To lands). Each field
    opens a panel that grows out of the card as one surface at 1025 and up
    (height 200ms) and a full-screen sheet below (title, 44px close, fixed
    Clear and Done footer). Place list combobox, two-month range calendar
@@ -9,16 +17,17 @@
    field's sheet opens with the message at its top. Submit goes to the
    results URL with the search in the query.
    Props:
-   - variant 'hero' (home and 404: under the hero tabs), 'drop' (inner
+   - variant 'hero' (home and 404: under the headline), 'drop' (inner
      pages: dropped from the compact bar at 1025 and up, or inside the
-     change-search sheet below)
+     change-search sheet below). Both carry the tab row; on home a tab
+     switches the whole page in place (round 3, A0) through the store.
    - autoOpen: open this field on mount (compact bar segments)
    - listen: answer lib/client.ts requestSearch() (only one card per page)
    - onPanel(open): tells the hero when a panel is open (it hides the caption)
    State lives in components/search/store.ts.
    ===================================================================== */
 'use client';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AIRPORTS, CITIES, type Airport, type City } from '@/lib/data/places';
 import { CABINS } from '@/lib/cabins';
@@ -27,14 +36,24 @@ import { api } from '@/lib/api';
 import { MQ_DESKTOP, SEARCH_EVENT, prefersReducedMotion, trapTab, useMedia, type SearchSeg } from '@/lib/client';
 import { nights, sameDay, short } from '@/lib/dates';
 import Icon from '@/components/ui/Icon';
+import type { IconName } from '@/components/chrome/Sprite';
 import { SelectField } from '@/components/ui/Field';
 import Calendar from './Calendar';
+import { sheetNavigating, useSheetBack } from '@/lib/sheetBack';
 import {
   allowed, datesText, kidAgesOf, missing, partyText, placeValue, resultsHref, roomsText, setSearch, getSearch, submitStatus, useSearch,
   type FieldName, type StepKey, type Tab
 } from './store';
 
 type Props = { variant?: 'hero' | 'drop'; autoOpen?: FieldName | null; listen?: boolean; onPanel?: (open: boolean) => void; onSubmitted?: () => void };
+
+/* the product tabs: visible words say Stays, the code keeps 'hotels' (refine-r4.md section 11) */
+const TABS: { key: Tab; label: string; icon: IconName }[] = [
+  { key: 'flights', label: 'Flights', icon: 'plane-duo' },
+  { key: 'hotels', label: 'Stays', icon: 'bed-duo' }
+];
+/* layout effect in the browser (the indicator is placed before paint), plain effect on the server */
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const TITLES: Record<FieldName, (tab: Tab) => string> = {
   from: () => 'Flying from', to: () => 'Flying to', dest: () => 'Staying in',
@@ -55,21 +74,57 @@ export default function SearchCard({ variant = 'hero', autoOpen = null, listen =
   const cardRef = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<Partial<Record<FieldName, HTMLDivElement | null>>>({});
   const fieldRefs = useRef<Partial<Record<FieldName, HTMLButtonElement | null>>>({});
+  const tabRow = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [line, setLine] = useState<{ x: number; w: number } | null>(null);
 
   const fid = (n: FieldName) => `${uid}-f-${n}`;
   const pid = (n: FieldName) => `${uid}-p-${n}`;
+  const tid = (t: Tab) => `${uid}-tab-${t}`;
+  const formId = (t: Tab) => `${uid}-form-${t}`;
+
+  /* ---- tabs: one indicator per card, as wide as the selected tab, sliding between them (section 7.2) ---- */
+  useIsoLayoutEffect(() => {
+    const row = tabRow.current;
+    if (!row) return;
+    const place = () => {
+      const el = tabRefs.current[getSearch().tab];
+      if (el) setLine((cur) => (cur && cur.x === el.offsetLeft && cur.w === el.offsetWidth ? cur : { x: el.offsetLeft, w: el.offsetWidth }));
+    };
+    place();
+    /* the tabs change width when the web font arrives and at each breakpoint */
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(place) : null;
+    if (ro) { ro.observe(row); Object.values(tabRefs.current).forEach((b) => b && ro.observe(b)); }
+    else window.addEventListener('resize', place);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', place); };
+  }, [s.tab]);
+  function selectTab(t: Tab, focus = false) {
+    if (t !== getSearch().tab) setSearch({ tab: t });
+    if (focus) tabRefs.current[t]?.focus();
+  }
+  /* roving tabindex, automatic activation: arrows move and select, Home and End jump */
+  function onTabKey(e: React.KeyboardEvent, i: number) {
+    const last = TABS.length - 1;
+    const to = e.key === 'ArrowRight' ? (i === last ? 0 : i + 1) : e.key === 'ArrowLeft' ? (i === 0 ? last : i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    selectTab(TABS[to].key, true);
+  }
 
   /* ---- open and close ---- */
+  /* the open field, read by close() outside a state updater: focusing inside an updater fires focusin while React
+     renders, and the hero's hold listener would then set state mid-render (round 4) */
+  const openRef = useRef<FieldName | null>(null);
+  useEffect(() => { openRef.current = open; }, [open]);
   const close = useCallback((returnFocus = true) => {
     /* a guidance line ("Lisbon added. Now choose your dates.") ends with its panel; errors and the submit line stay */
     setStatus((st) => (st.error || st.text.startsWith('Searching') ? st : { text: '', error: false }));
-    setOpen((cur) => {
-      if (cur && returnFocus) {
-        const p = panelRefs.current[cur];
-        if (p && p.contains(document.activeElement)) fieldRefs.current[cur]?.focus({ preventScroll: true });
-      }
-      return null;
-    });
+    const cur = openRef.current;
+    if (cur && returnFocus) {
+      const p = panelRefs.current[cur];
+      if (p && p.contains(document.activeElement)) fieldRefs.current[cur]?.focus({ preventScroll: true });
+    }
+    setOpen(null);
     setSheetMsg('');
   }, []);
 
@@ -80,6 +135,8 @@ export default function SearchCard({ variant = 'hero', autoOpen = null, listen =
   }, []);
 
   useEffect(() => { onPanel?.(!!open); }, [open, onPanel]);
+  /* phone sheets: Back closes the open field instead of leaving the page */
+  useSheetBack(!!open && !desktop, () => close(false));
 
   /* panel height at 1025 and up (Kasa: the card grows); sheets lock the page below */
   useEffect(() => {
@@ -224,8 +281,9 @@ export default function SearchCard({ variant = 'hero', autoOpen = null, listen =
     /* round 3, Developer A: every search from a card feeds "Recommended for you" (lib/recent.ts) */
     const q = Object.fromEntries(new URLSearchParams(href.split('?')[1] || ''));
     addRecent(cur.tab === 'hotels'
-      ? { kind: 'hotel-search', params: q, label: `Hotels in ${cur.dest?.name ?? ''}` }
+      ? { kind: 'hotel-search', params: q, label: `Stays in ${cur.dest?.name ?? ''}` }
       : { kind: 'flight-search', params: q, label: `${cur.from?.city ?? ''} to ${cur.to?.city ?? ''}` });
+    sheetNavigating();
     router.push(href);
   }
 
@@ -237,6 +295,13 @@ export default function SearchCard({ variant = 'hero', autoOpen = null, listen =
     onClick: () => (open === name ? close() : openField(name))
   });
   const value = (text: string, empty: string) => <span className={`m-search__value${text ? '' : ' is-empty'}`}>{text || empty}</span>;
+  /* a field: a leading icon, then a 12px label over the 16px value (Booking.com and Priceline anatomy) */
+  const field = (name: FieldName, icon: IconName, label: string, val: React.ReactNode, extra = '') => (
+    <button className={`m-search__field${extra}`} {...fieldProps(name)}>
+      <Icon name={icon} className="m-search__icon" />
+      <span className="m-search__text"><span className="m-search__label">{label}</span>{val}</span>
+    </button>
+  );
   const tab = s.tab;
   const sheetHead = (name: FieldName) => (
     <div className="m-panel__head"><p className="m-panel__title">{TITLES[name](tab)}</p><button type="button" className="a-roundx" onClick={() => close()} aria-label="Close"><Icon name="close" /></button></div>
@@ -264,40 +329,41 @@ export default function SearchCard({ variant = 'hero', autoOpen = null, listen =
   return (
     <div className={`m-search${variant === 'drop' ? ' -drop' : ''}`} data-hero-card={variant === 'hero' || undefined}>
       <div ref={cardRef} className={`m-search__card${open && desktop ? ' is-open' : ''}`}>
+        <div ref={tabRow} className={`m-search__tabs${line ? ' has-line' : ''}`} role="tablist" aria-label="What to search" inert={!desktop && !!open}>
+          {TABS.map((t, i) => (
+            <button key={t.key} ref={(el) => { tabRefs.current[t.key] = el; }} type="button" role="tab" className="m-search__tab" id={tid(t.key)}
+              aria-selected={tab === t.key} aria-controls={tab === t.key ? formId(t.key) : undefined} tabIndex={tab === t.key ? 0 : -1}
+              onClick={() => selectTab(t.key)} onKeyDown={(e) => onTabKey(e, i)}>
+              <Icon name={t.icon} size="spot" />
+              <span className="m-search__tablabel" data-label={t.label}>{t.label}</span>
+            </button>
+          ))}
+          {line && <span className="m-search__tabline" aria-hidden="true" style={{ transform: `translateX(${line.x}px)`, width: `${line.w}px` }} />}
+        </div>
         {tab === 'flights' ? (
-          <form inert={!desktop && !!open} className="m-search__form" id={variant === 'hero' ? 'form-flights' : `${uid}-form-flights`} role={variant === 'hero' ? 'tabpanel' : undefined} aria-labelledby={variant === 'hero' ? 'tab-flights' : undefined} aria-label={variant === 'hero' ? undefined : 'Search flights'} noValidate onSubmit={submit}>
-            <div className="m-search__fields -flights">
-              <button className="m-search__field" {...fieldProps('from')}>
-                <span className="m-search__label"><Icon name="pin" />From</span>{value(placeValue(s.from), 'City or airport')}
-              </button>
-              <button type="button" className={`m-search__swap${turned ? ' is-turned' : ''}`} aria-label="Swap From and To"
-                onClick={() => { setSearch((c) => ({ from: c.to, to: c.from })); if (!prefersReducedMotion()) setTurned((t) => !t); }}><Icon name="swap" /></button>
-              <button className="m-search__field -to" {...fieldProps('to')}>
-                <span className="m-search__label"><Icon name="pin" />To</span>{value(placeValue(s.to), 'City or airport')}
-              </button>
-              <button className="m-search__field" {...fieldProps('dates')}>
-                <span className="m-search__label"><Icon name="calendar" />Dates</span>{value(datesText(s), 'Add dates')}
-              </button>
-              <button className="m-search__field" {...fieldProps('party')}>
-                <span className="m-search__label"><Icon name="users" />Travelers</span>{value(partyText(s), '')}
-              </button>
+          <form inert={!desktop && !!open} className="m-search__form" id={formId('flights')} role="tabpanel" aria-labelledby={tid('flights')} noValidate onSubmit={submit}>
+            <div className="m-search__bar">
+              <div className="m-search__fields -flights">
+                {field('from', 'takeoff', 'From', value(placeValue(s.from), 'City or airport'))}
+                <button type="button" className={`m-search__swap${turned ? ' is-turned' : ''}`} aria-label="Swap From and To"
+                  onClick={() => { setSearch((c) => ({ from: c.to, to: c.from })); if (!prefersReducedMotion()) setTurned((t) => !t); }}><Icon name="swap" /></button>
+                {field('to', 'land', 'To', value(placeValue(s.to), 'City or airport'), ' -to')}
+                {field('dates', 'calendar', 'Dates', value(datesText(s), 'Add dates'))}
+                {field('party', 'users', 'Travelers', value(partyText(s), ''))}
+              </div>
+              <button className="m-search__go" type="submit" aria-label="Search flights"><Icon name="search" />Search</button>
             </div>
-            <button className="m-search__go" type="submit"><Icon name="search" />Search flights</button>
           </form>
         ) : (
-          <form inert={!desktop && !!open} className="m-search__form" id={variant === 'hero' ? 'form-hotels' : `${uid}-form-hotels`} role={variant === 'hero' ? 'tabpanel' : undefined} aria-labelledby={variant === 'hero' ? 'tab-hotels' : undefined} aria-label={variant === 'hero' ? undefined : 'Search hotels'} noValidate onSubmit={submit}>
-            <div className="m-search__fields">
-              <button className="m-search__field" {...fieldProps('dest')}>
-                <span className="m-search__label"><Icon name="pin" />Destination</span>{value(s.dest ? s.dest.name : '', 'City or area')}
-              </button>
-              <button className="m-search__field" {...fieldProps('dates')}>
-                <span className="m-search__label"><Icon name="calendar" />Check in and out</span>{value(datesText(s), 'Add dates')}
-              </button>
-              <button className="m-search__field" {...fieldProps('rooms')}>
-                <span className="m-search__label"><Icon name="users" />Guests and rooms</span>{value(roomsText(s), '')}
-              </button>
+          <form inert={!desktop && !!open} className="m-search__form" id={formId('hotels')} role="tabpanel" aria-labelledby={tid('hotels')} noValidate onSubmit={submit}>
+            <div className="m-search__bar">
+              <div className="m-search__fields">
+                {field('dest', 'pin', 'Destination', value(s.dest ? s.dest.name : '', 'City or area'))}
+                {field('dates', 'calendar', 'Check in and out', value(datesText(s), 'Add dates'))}
+                {field('rooms', 'users', 'Guests and rooms', value(roomsText(s), ''))}
+              </div>
+              <button className="m-search__go" type="submit" aria-label="Search stays"><Icon name="search" />Search</button>
             </div>
-            <button className="m-search__go" type="submit"><Icon name="search" />Search hotels</button>
           </form>
         )}
 

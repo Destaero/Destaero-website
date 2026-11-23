@@ -7,15 +7,17 @@
    ===================================================================== */
 import { DAYS, MONTHS } from '@/lib/dates';
 
-export function money(cents: number): string {
+/* showCountry (round 4, refine-r4.md 6.5): "US$1,284.60" on a screen that also shows another currency,
+   and on the paid line once another currency is chosen. The display currencies are lib/currency.ts. */
+export function money(cents: number, opts: { showCountry?: boolean } = {}): string {
   const neg = cents < 0;
   const v = Math.abs(cents) / 100;
   const s = v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${neg ? '-' : ''}$${s}`;
+  return `${neg ? '-' : ''}${opts.showCountry ? 'US$' : '$'}${s}`;
 }
 
-export function dollars(cents: number): string {
-  return `$${Math.round(cents / 100).toLocaleString('en-US')}`;
+export function dollars(cents: number, opts: { showCountry?: boolean } = {}): string {
+  return `${opts.showCountry ? 'US$' : '$'}${Math.round(cents / 100).toLocaleString('en-US')}`;
 }
 
 /* minutes from local midnight (may pass 1440 for the next day) to "07:05" */

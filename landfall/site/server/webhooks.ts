@@ -32,7 +32,7 @@ import { hmacSha256Hex, safeEqual } from '@/server/crypto';
 import { log } from '@/server/log';
 import { addEvent, bookingById, paymentFor, saveDocuments, updateBooking, updatePayment } from '@/server/bookings/store';
 import { confirm, failAndRelease, fulfil, needsReview } from '@/server/bookings/fulfil';
-import { retrieveIntent } from '@/server/payments/stripe';
+import { retrieveIntent } from '@/server/payments';
 import { sendBookingNotice } from '@/server/email/bookings';
 import { flightSupplier } from '@/server/supply';
 import { duffelOrderBookingId, duffelStayBooking } from '@/server/supply/duffel';

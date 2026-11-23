@@ -21,17 +21,19 @@ import type { FareId, FlightSearch, Pax, Slice } from '@/lib/travel/flights';
 import type { StaySearch } from '@/lib/travel/hotels';
 import type { Dict } from '@/lib/travel/registry';
 import type { Cabin } from '@/lib/cabins';
-import { cityById } from '@/lib/travel/hotels';
+import { cityById, type CancelStep } from '@/lib/travel/hotels';
+import type { FareRules } from '@/lib/travel/rules';
 
 type FlightSummary = {
   kind: 'flight'; search: FlightSearch; slices: Slice[]; owner: string; fare: FareId; fareName: string; cabin: Cabin; pax: Pax;
   dict: Dict; base: number; tax: number; total: number; conditions?: { change: string; refund: string }; changed?: boolean;
+  rules?: FareRules;
 };
 type StaySummary = {
   kind: 'stay'; search: StaySearch;
   hotel: { id: string; name: string; city: string; area: string; address: string; country: string; photo: string | null; checkIn: string; checkOut: string; keyCollection: string | null };
   room: { id: string; name: string };
-  plan: { id: string; name: string; board: string | null; refundable: boolean; freeCancelUntil: string | null; conditions: { title: string; body: string }[] };
+  plan: { id: string; name: string; board: string | null; refundable: boolean; freeCancelUntil: string | null; conditions: { title: string; body: string }[]; cancelSteps?: CancelStep[] };
   room_amount: number; tax: number; total: number; payAtHotel: { amount: number; currency: string } | null;
   guests: string[]; requests: string | null;
   hotelContact?: { phone: string | null; email: string | null; keyCollection: string | null };
@@ -64,7 +66,7 @@ export function toView(b: BookingRow, pay: Pick<PaymentRow, 'card_brand' | 'card
       travelers: b.travelers as unknown as Traveler[],
       amounts: { base: s.base, tax: s.tax, total: b.total_amount },
       ticketsPending: b.status === 'confirmed' && !documents.some((d) => d.type === 'electronic_ticket'),
-      documents, refund: null, conditions: s.conditions, dict: s.dict
+      documents, refund: null, conditions: s.conditions, ...(s.rules ? { rules: s.rules } : {}), dict: s.dict
     };
     return view;
   }
@@ -80,7 +82,8 @@ export function toView(b: BookingRow, pay: Pick<PaymentRow, 'card_brand' | 'card
     room: s.room.id, roomName: s.room.name, planName: s.plan.name, board: s.plan.board ?? undefined,
     search: s.search, guests: s.guests, requests: s.requests ?? undefined,
     amounts: { room: s.room_amount, tax: s.tax, total: b.total_amount }, payAtHotel: s.payAtHotel,
-    freeCancelUntil: s.plan.refundable ? s.plan.freeCancelUntil : null, conditions: s.plan.conditions
+    freeCancelUntil: s.plan.refundable ? s.plan.freeCancelUntil : null, conditions: s.plan.conditions,
+    ...(s.plan.cancelSteps?.length ? { cancelSteps: s.plan.cancelSteps } : {})
   };
   return view;
 }

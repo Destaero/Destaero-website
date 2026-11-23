@@ -1,0 +1,74 @@
+/* =====================================================================
+   Landfall: the phone field (round 6, PHONE+MENU)
+   components/ui/PhoneField.tsx, imported from that component.
+   - Closed, it is one text field (.m-field__input's 52px, field border,
+     radius 10, focus ring and error ring) split by a hairline: the
+     country button (flag, calling code, chevron) on the left, the number
+     on the right. The ring shows around both parts while either has
+     focus; a keyboard focus on the button also gets its own inner ring.
+   - Open, the list is the dropdown's surface popover (radius 16, the
+     panel shadow, rows on the one interactive tint when active, the
+     selected row in action blue with a check) with a search box on top.
+   - Below 641px the list is a bottom sheet over the band scrim.
+   ===================================================================== */
+
+/* ===== Closed ===== */
+.m-phone { position: relative; }
+.m-phone__control { position: relative; display: flex; align-items: stretch; width: 100%; height: 5.2rem; border: 1px solid var(--c-field); border-radius: 1rem; background: var(--c-surface); color: var(--c-ink); transition: border-color var(--d-fast) var(--ease-std), box-shadow var(--d-fast) var(--ease-std); }
+.m-phone__control:focus-within, .m-phone.is-open .m-phone__control { border-color: var(--c-action); box-shadow: 0 0 0 .5px var(--c-action), 0 0 0 4px var(--c-tint); }
+.m-phone__control.is-invalid, .m-phone__control.is-invalid:focus-within { border-color: var(--c-error); box-shadow: 0 0 0 1px var(--c-error); }
+.m-phone .m-phone__cc { position: relative; display: inline-flex; flex: none; align-items: center; gap: .8rem; height: 100%; margin: 0; padding: 0 1rem 0 1.4rem; border: 0; border-radius: .9rem 0 0 .9rem; background: transparent; color: var(--c-ink); font-size: var(--t-body); font-weight: var(--fw-regular); font-variant-numeric: tabular-nums; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--d-fast) var(--ease-std); }
+.m-phone .m-phone__cc::after { content: ""; position: absolute; top: 1.2rem; bottom: 1.2rem; right: 0; width: 1px; background: var(--c-line-strong); }
+.m-phone .m-phone__cc:hover { background: var(--c-shade); }
+.m-phone .m-phone__cc:focus { outline: 0; }
+.m-phone .m-phone__cc:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -4px; }
+.m-phone__flag { display: block; flex: none; width: 2rem; height: 1.5rem; border-radius: 2px; box-shadow: 0 0 0 1px rgba(var(--c-scrim-rgb), .14); object-fit: cover; }
+.m-phone__dial { min-width: 2.4rem; }
+.m-phone__chev { display: inline-flex; color: var(--c-muted); transition: transform var(--d-fast) var(--ease-std); }
+.m-phone__chev .a-svg { position: static; width: 1.6rem; height: 1.6rem; }
+.m-phone.is-open .m-phone__chev { transform: rotate(180deg); }
+.m-phone .m-phone__input { flex: 1 1 auto; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0 1.6rem 0 1.2rem; border: 0; border-radius: 0 .9rem .9rem 0; background: transparent; color: var(--c-ink); font-size: var(--t-body); font-variant-numeric: tabular-nums; outline: 0; box-shadow: none; }
+.m-phone .m-phone__input::placeholder { color: var(--c-muted); opacity: 1; }
+
+/* ===== Open: the popover ===== */
+.m-phone .m-phone__pop { position: fixed; z-index: calc(var(--z-sheet) + 20); display: flex; flex-direction: column; max-width: calc(100vw - 1.6rem); padding: .6rem; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink); box-shadow: var(--sh-panel); text-align: left; animation: m-phone-in 160ms var(--ease-reveal) both; transform-origin: top left; }
+.m-phone .m-phone__pop[data-side="up"] { transform-origin: bottom left; animation-name: m-phone-up; }
+.m-phone .m-phone__pop[hidden] { display: none; }
+@keyframes m-phone-in { from { opacity: 0; transform: translateY(-.4rem) scale(.98); } }
+@keyframes m-phone-up { from { opacity: 0; transform: translateY(.4rem) scale(.98); } }
+
+.m-phone__search { position: relative; flex: none; display: flex; align-items: center; margin: 0 0 .6rem; }
+.m-phone__search .m-phone__search-icon.a-svg { position: absolute; left: 1.2rem; top: 50%; width: 1.6rem; height: 1.6rem; margin-top: -.8rem; color: var(--c-muted); pointer-events: none; }
+.m-phone .m-phone__search-input { width: 100%; height: 4.4rem; margin: 0; padding: 0 1.2rem 0 3.8rem; border: 1px solid var(--c-line-strong); border-radius: var(--r-sm); background: var(--c-shade); color: var(--c-ink); font-size: var(--t-body); outline: 0; transition: border-color var(--d-fast) var(--ease-std), background-color var(--d-fast) var(--ease-std); }
+.m-phone .m-phone__search-input::placeholder { color: var(--c-muted); opacity: 1; }
+.m-phone .m-phone__search-input:focus { border-color: var(--c-action); background: var(--c-surface); box-shadow: 0 0 0 .5px var(--c-action); }
+
+.m-phone__list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; outline: 0; scrollbar-width: thin; }
+.m-phone .m-phone__opt { display: flex; align-items: center; gap: 1.2rem; min-height: 4rem; padding: .8rem 1.2rem; border-radius: var(--r-sm); color: var(--c-ink); font-size: var(--t-body); line-height: 1.3; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: background-color var(--d-fast) var(--ease-std); }
+.m-phone .m-phone__opt.is-active { background: var(--c-tint); }
+.m-phone .m-phone__opt:active { background: color-mix(in srgb, var(--c-action) 14%, var(--c-surface)); }
+.m-phone .m-phone__opt[aria-selected="true"] { color: var(--c-action); font-weight: var(--fw-medium); }
+.m-phone__name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.m-phone__code { flex: none; color: var(--c-muted); font-variant-numeric: tabular-nums; font-weight: var(--fw-regular); }
+.m-phone .m-phone__opt[aria-selected="true"] .m-phone__code { color: var(--c-action); }
+.m-phone .m-phone__check.a-svg { position: static; flex: none; width: 1.6rem; height: 1.6rem; margin-left: -.4rem; color: var(--c-action); }
+.m-phone__none { margin: 0; padding: 1.2rem; color: var(--c-muted); font-size: var(--t-small); }
+@media (pointer: coarse) { .m-phone .m-phone__opt { min-height: 4.8rem; } }
+
+/* ===== Below 641px: a bottom sheet ===== */
+.m-phone__scrim { position: fixed; inset: 0; z-index: calc(var(--z-sheet) + 19); background: rgba(var(--c-scrim-rgb), .42); animation: m-phone-fade 200ms var(--ease-std) both; }
+.m-phone .m-phone__pop.-sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: min(78vh, 60rem); height: min(78dvh, 60rem); padding: 0 .8rem calc(.8rem + env(safe-area-inset-bottom)); border: 0; border-radius: var(--r-md) var(--r-md) 0 0; animation: m-phone-sheet 260ms var(--ease-reveal) both; }
+.m-phone__head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 5.6rem; padding: 0 0 0 1.2rem; }
+.m-phone__title { font-size: var(--t-body); font-weight: var(--fw-strong); }
+.m-phone .m-phone__close { display: inline-flex; align-items: center; justify-content: center; width: 4.4rem; height: 4.4rem; border-radius: var(--r-pill); color: var(--c-ink); }
+.m-phone .m-phone__close .a-svg { position: static; }
+.m-phone .m-phone__pop.-sheet .m-phone__search { margin: 0 .4rem .6rem; }
+.m-phone .m-phone__pop.-sheet .m-phone__search-input { height: 4.8rem; }
+.m-phone .m-phone__pop.-sheet .m-phone__opt { min-height: 4.8rem; }
+@keyframes m-phone-sheet { from { transform: translateY(100%); } }
+@keyframes m-phone-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-phone .m-phone__pop, .m-phone__scrim { animation: none; }
+  .m-phone__chev, .m-phone .m-phone__opt, .m-phone__control { transition: none; }
+}

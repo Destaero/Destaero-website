@@ -23,11 +23,14 @@ import { Checkbox, PasswordField, TextField } from '@/components/ui/Field';
 import Notice from '@/components/ui/Notice';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/* wide: the photo's width in the half-page panel at 1025 and up (3:2 hero file: 150vh; 4:5 auth cut: 50vw on
+   screens wider than 8:5, else 80vh) */
+const PORTRAIT = '(min-width: 1025px) and (min-aspect-ratio: 8/5) 50vw, (min-width: 1025px) 80vh';
 const PHOTOS = {
-  login: { name: 'hero/lisbon-alfama-river', fx: 46, fy: 58, tall: '150vh' },
-  register: { name: 'hero/cape-town-waterfront', fx: 40, fy: 62, tall: '150vh' },
-  forgot: { name: 'hero/new-york-harbour', fx: 62, fy: 55, tall: '205vh' },
-  reset: { name: 'hero/new-york-harbour', fx: 62, fy: 55, tall: '205vh' }
+  login: { name: 'hero/lisbon-alfama-river', fx: 46, fy: 58, wide: '(min-width: 1025px) 150vh' },
+  register: { name: 'auth/cape-town-clifton', fx: 50, fy: 55, wide: PORTRAIT },
+  forgot: { name: 'auth/new-york-one-wtc', fx: 50, fy: 60, wide: PORTRAIT },
+  reset: { name: 'auth/new-york-one-wtc', fx: 50, fy: 60, wide: PORTRAIT }
 } as const;
 
 /* the server's answers in the pages' words */
@@ -43,7 +46,7 @@ export function AuthShell({ photo, children }: { photo: keyof typeof PHOTOS; chi
   return (
     <div className="t-auth">
       <div className="a-photo -grade t-auth__photo" style={{ ['--fx' as string]: `${p.fx}%`, ['--fy' as string]: `${p.fy}%` }}>
-        <Photo name={p.name} alt="" box={false} priority sizes={`(min-width: 1025px) ${p.tall}, 100vw`} />
+        <Photo name={p.name} alt="" box={false} priority sizes={`${p.wide}, 100vw`} />
       </div>
       <div className="t-auth__side"><div className="t-auth__col">{children}</div></div>
     </div>
@@ -104,8 +107,8 @@ export function SignIn() {
   };
   return (
     <AuthShell photo="login">
-      <h1 className="t-display t-h1">Sign in</h1>
-      {q.get('reset') === '1' && <p className="t-lead">Sign in with your new password.</p>}
+      <h1 className="t-page">Sign in</h1>
+      <p className="t-lead">{q.get('reset') === '1' ? 'Sign in with your new password.' : 'See your trips, and fill in saved travelers when you book.'}</p>
       {q.get('link') === 'expired' && <Notice tone="info">That link has expired or was already used. Sign in below, or create your account again if you never confirmed it.</Notice>}
       <div>{form && <Notice tone="error" focusOnMount role="alert">{form}</Notice>}</div>
       <form className="t-auth__form" onSubmit={submit} noValidate>
@@ -160,15 +163,15 @@ export function Register() {
   };
   if (sent) return (
     <AuthShell photo="register">
-      <h1 className="t-display t-h1" ref={h1} tabIndex={-1}>Check your inbox</h1>
+      <h1 className="t-page" ref={h1} tabIndex={-1}>Check your inbox</h1>
       <p className="t-lead">We sent a link to {sent}. Open it to confirm your email and finish creating your account.</p>
       <p className="t-auth__alt"><Link prefetch={false} className="a-link" href="/login">Back to sign in</Link></p>
     </AuthShell>
   );
   return (
     <AuthShell photo="register">
-      <h1 className="t-display t-h1">Create an account</h1>
-      <p className="t-lead">Keep your bookings, booking references and e-ticket numbers in one place.</p>
+      <h1 className="t-page">Create an account</h1>
+      <p className="t-lead">Keep your trips, booking references and e-ticket numbers in one place.</p>
       <div>{form && <Notice tone="error" focusOnMount role="alert">{form}</Notice>}</div>
       <form className="t-auth__form" onSubmit={submit} noValidate>
         <div className="m-field__row -two">
@@ -202,12 +205,12 @@ export function Forgot() {
     setBusy(true);
     const r = await api<{ sent: boolean }>('/api/auth/forgot', { method: 'POST', body: { email: email.trim() } });
     setBusy(false);
-    if (r.error) { setError(r.error.code === 'too_many_requests' ? 'Too many reset links asked for. Wait an hour, then try again.' : generic(r.error)); document.getElementById('fp-email')?.focus(); return; }
+    if (r.error) { setError(r.error.code === 'too_many_requests' ? 'Too many reset links requested. Wait an hour, then try again.' : generic(r.error)); document.getElementById('fp-email')?.focus(); return; }
     setSent(email.trim());
   };
   if (sent) return (
     <AuthShell photo="forgot">
-      <h1 className="t-display t-h1" ref={h1} tabIndex={-1}>Check your email</h1>
+      <h1 className="t-page" ref={h1} tabIndex={-1}>Check your email</h1>
       <p className="t-lead">If there’s an account for {sent}, a reset link is on its way. It works once and expires after a short time.</p>
       <p className="t-auth__alt"><button type="button" className="a-link t-auth__again" onClick={() => setSent(null)}>Didn’t get it? Send another link</button></p>
       <p className="t-auth__alt"><Link prefetch={false} className="a-link" href="/login">Back to sign in</Link></p>
@@ -215,7 +218,7 @@ export function Forgot() {
   );
   return (
     <AuthShell photo="forgot">
-      <h1 className="t-display t-h1">Reset your password</h1>
+      <h1 className="t-page">Reset your password</h1>
       <p className="t-lead">Enter the email you signed up with and we’ll send you a link to choose a new password.</p>
       <form className="t-auth__form" onSubmit={submit} noValidate>
         <TextField id="fp-email" label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error} />
@@ -237,7 +240,7 @@ export function Reset() {
   const [busy, setBusy] = useState(false);
   if (q.get('expired') === '1') return (
     <AuthShell photo="reset">
-      <h1 className="t-display t-h1">This link has expired</h1>
+      <h1 className="t-page">This link has expired</h1>
       <p className="t-lead">Reset links work once and only for a short time. Ask for a new one.</p>
       <ButtonLink href="/forgot-password" block large>Send a new link</ButtonLink>
     </AuthShell>
@@ -273,7 +276,7 @@ export function Reset() {
   };
   return (
     <AuthShell photo="reset">
-      <h1 className="t-display t-h1">Choose a new password</h1>
+      <h1 className="t-page">Choose a new password</h1>
       <div>{form && <Notice tone="error" focusOnMount role="alert">{form}</Notice>}</div>
       <form className="t-auth__form" onSubmit={submit} noValidate>
         <PasswordField id="rp-a" label="New password" autoComplete="new-password" hint="At least 8 characters." value={a} onChange={(e) => setA(e.target.value)} error={errors.a} />

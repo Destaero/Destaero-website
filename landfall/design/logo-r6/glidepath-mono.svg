@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192">
+  <!-- Landfall logo v3, Glidepath, one colour (navy). On dark grounds use white for all three shapes. -->
+  <path d="M0 4.6A29 29 0 0 1 28.1 26.43L20.42 28.39A23.76 23.76 0 0 0 0 10Z" fill="#0E2357"/>
+  <path d="M30 30.4A9 9 0 0 1 48 30.4Z" fill="#0E2357"/>
+  <path d="M2.5 33H45.5A2.5 2.5 0 0 1 45.5 38H2.5A2.5 2.5 0 0 1 2.5 33ZM9.9 40.6H38.1A1.9 1.9 0 0 1 38.1 44.4H9.9A1.9 1.9 0 0 1 9.9 40.6Z" fill="#0E2357"/>
+</svg>

@@ -8,7 +8,7 @@
    The mode is the search store's tab, so the hero tabs, the header links
    and every section stay in step. A change pushes a history entry (Back
    returns to the other mode); popstate switches back without a reload or
-   a scroll. A polite live region says "Showing hotels" or "Showing flights".
+   a scroll. A polite live region says "Showing stays" or "Showing flights".
    ModeSwap: both modes' content is rendered; the inactive one is hidden
    (out of the accessibility tree). In view, the old content fades out
    (--d-mode-out, --ease-in, 6px up), the new rises --rise-mode and fades
@@ -44,10 +44,19 @@ export function HomeMode({ initial, children }: { initial: Tab; children: ReactN
   /* other subscribers (the header) hear the primed mode */
   useIso(() => { setSearch({ tab: initial }); }, [initial]);
 
+  /* 23 Nov: on a load of /?mode=hotels the tab flickers to flights and back while the page primes.
+     Pushing at once wrote two extra entries before Next's router had hooked history, without its
+     state (__NA), and Next reloads the page on Back to such an entry: closing a phone sheet (which
+     steps back, lib/sheetBack.ts) reloaded the page and lost the chosen city. So the entry is written
+     only once the mode has held for a moment; a flicker cancels out and writes nothing. */
+  const settled = useRef(initial);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (urlMode() !== mode) history.pushState({ lfMode: mode }, '', urlFor(mode));
-    setSaid(mode === 'hotels' ? 'Showing hotels' : 'Showing flights');
+    const t = window.setTimeout(() => {
+      if (urlMode() !== mode) history.pushState({ lfMode: mode }, '', urlFor(mode));
+      if (settled.current !== mode) { settled.current = mode; setSaid(mode === 'hotels' ? 'Showing stays' : 'Showing flights'); }
+    }, 80);
+    return () => window.clearTimeout(t);
   }, [mode]);
 
   useEffect(() => {

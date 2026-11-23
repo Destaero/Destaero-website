@@ -15,90 +15,120 @@
    Set data-palette on <html> once (build time in the app, ?palette=harbour
    in the prototype). Components only ever use the role tokens.
 
-   Contrast ratios: WCAG 2.x, landfall/prototype/tools/palette.py,
-   2026-11-11. Both palettes sampled from the Lisbon hero photo.
+   Round 5 (design/refine-r5.md sections 3 and 4): the navy palette is
+   "Blue water, cyan landfall" (brand pass, Varun 2026-11-22: blue and cyan
+   hues only, no orange). Contrast ratios: WCAG 2.x, sRGB relative
+   luminance, measured 2026-11-22. Mirror: landfall/design/tokens.css.
    ===================================================================== */
 
 :root {
-  /* ---- Palette P-N: Landfall navy, white and teal (default) ----
-     Revised 2026-11-11, see "Palette distinctness" in choices.md.
-     Overwing puts navy on every call to action and on a dark navy wall,
-     with teal as a thin accent. Landfall turns the roles round: teal acts
-     (every call to action, picked dates, checked options), navy speaks
-     (type, links, focus ring, the small navy destination cards), and there
-     is no navy wall. Hues moved apart too: navy is an indigo true navy
-     (hue 229 against Overwing's 211 to 213), teal a brighter, greener
-     lagoon (hue 171, about twice the luminance of Overwing's teal). */
-  --c-navy: #16225A;        /* deep indigo navy. Links, focus ring on light, destination cards, the photo frame, the open field ring. Never a button fill. White on it 14.9:1, shallows 9.4:1, on-dark muted 9.1:1, the navy ring against teal 4.6:1 (Art Director's measured candidate). Was #1B2A6E: the Chief Officer's build checkpoint (2026-11-11, note 1) found it read royal rather than the client's deep navy; same hue 229, so it stays apart from Overwing. Swapped by the Developer as one token */
-  --c-ink: #121839;         /* indigo ink. Headlines, body, and the label on every teal button. 17.3:1 on white, 16.0:1 on foam */
-  --c-muted: #4D5478;       /* secondary text, helper lines, icons. 7.4:1 on white, 6.8:1 on foam and shade */
-  --c-accent: #0BA3AD;       /* lagoon teal (revised 2026-11-11 for Varun): every call to action, picked dates, checked options. Ink label 5.6:1, edge 3.1:1 on white, navy ring against it 4.9:1 */
-  --c-accent-bright: #6FE3EA; /* aqua. On navy and on the photo only: 9.8:1 on navy, 11.4:1 on the ink band */
-  --c-tint: #E6F6F8;        /* aqua mist. The one interactive tint: ink 15.6:1, muted 6.6:1 */
-  --c-ground: #FFFFFF;      /* page ground (the client's white) */
-  --c-shade: #F5F6FB;       /* alternate light band, quiet panels. Ink 16.0:1, muted 6.8:1 */
+  /* ---- Palette P-N: Landfall navy, "Blue water, cyan landfall" (round 5 brand pass, Varun 2026-11-22) ----
+     Blue and cyan hues only, navy for reading. One strong action blue carries everything you can press (white
+     label); one cool grey panel and one blue tint; one cyan ("land", hue 195, leaning blue, never a green teal)
+     marks only where you arrive: the logo accent, the end of every landfall line, arrival dots, current-step
+     dots, promo chips. No orange, terracotta, amber, gold or yellow anywhere: the error red is the one warm
+     colour, for errors only. Success and warn live in the blue family and always keep their icon and words. */
+  --c-ink: #111A3E;         /* all text, headings, icons at rest. 16.9:1 on white, 15.5:1 on shade, 15.0:1 on tint */
+  --c-navy: #0E2357;        /* brand surfaces: promo banner, score badges, toasts, "Best" badge, the logo's L on light. White on it 15.0:1 */
+  --c-band: #0B1A42;        /* pre-footer and footer band, hero and dialog scrim colour. White on it 16.9:1 */
+  --c-muted: #525A70;       /* secondary text, helper lines, placeholders, idle icons. 6.9:1 on white, 6.3:1 on shade, 6.1:1 on tint, 6.1:1 on land tint */
+  --c-accent: #0A8DB8;      /* "land" (cyan, hue 195): logo accent on light, landfall line ends, arrival dots, current-step and current-product dots. Graphic only, never text: 3.81:1 on white, 3.49:1 on shade, 3.38:1 on tint, 3.95:1 on navy */
+  --c-land: var(--c-accent);
+  --c-accent-bright: #4CCFF2; /* land on dark and on photos: the logo accent over the hero and in the footer, line ends on dark, promo chip fill (ink text 9.3:1). 8.2:1 on navy, 9.3:1 on band */
+  --c-land-deep: #0A5E86;   /* deep cyan-blue: text on the land tint ("Coming soon" chips). 7.1:1 on white, 6.3:1 on land tint */
+  --c-land-tint: #E1F5FB;   /* light cyan: promo and "Coming soon" chips, the current-step halo on light grounds. Ink 15.0:1, muted 6.1:1 */
+  --c-land-soft: #8FDDF2;   /* light cyan, the second surface of the spot art (plane wings, mattress); decorative, inside a drawing only */
+  --c-spot-body: #1747A6;   /* r5 polish: the search tabs' spot art body (Flights, Stays), a deep blue between the action blue and the navy details; decorative, inside a drawing only */
+  --c-tint: #EBF2FE;        /* the one interactive tint: selected chips, the open search field, calendar range, selected currency, notes. Ink 15.0:1, action text 5.11:1 */
+  --c-shade: #F3F5F9;       /* cool grey panels, idle round buttons, skeletons, place tiles. Ink 15.5:1, muted 6.3:1 */
   --c-surface: #FFFFFF;     /* cards, the search card, panels, sheets */
-  --c-line: #E3E5F0;        /* hairlines and section rules (decorative only) */
-  --c-field: #8085A6;       /* borders that must read as controls: 3.6:1 on white */
-  --c-on-dark: #FFFFFF;     /* text on navy */
-  --c-on-dark-muted: #C3C8EA; /* secondary text on navy: 9.1:1 */
+  --c-ground: #FFFFFF;      /* page ground */
+  --c-line: #DFE3EA;        /* hairlines and dividers (decorative) */
+  --c-line-strong: #C9D0DB; /* borders that frame without being a control: the search bar, chips at rest, outline cards (decorative, 1.6:1) */
+  --c-field: #868DA3;       /* borders that must read as a control: 3.31:1 on white, 3.03:1 on shade */
+  --c-on-dark: #FFFFFF;     /* text on navy and band */
+  --c-on-dark-muted: #BFCBE6; /* secondary text on navy 9.2:1, on band 10.4:1 */
+  --c-link-on-dark: #9FC2FF; /* links, focus rings and toast icons on navy (8.3:1) and band (9.4:1) */
   --c-on-photo: #FDFDFB;    /* text on the hero photo, same in both palettes */
-  --c-scrim-rgb: 18, 24, 57; /* the hero scrim and dialog backdrop colour (ink) */
-  --c-theme: #16225A;       /* meta theme-color */
-  --fx-grade: saturate(.94) contrast(1.04) brightness(.98); /* one grade on studio and stock photos only, never on Duffel hotel photos or airline logos: calms the three skies to one blue */
+  --c-scrim-rgb: 11, 26, 66; /* the hero scrim and dialog backdrop colour (the band) */
+  --c-theme: #0E2357;       /* meta theme-color; THEME_COLOR.navy in app/layout.tsx follows it */
+  --fx-grade: none;         /* the round 5 daylight set is used as photographed (r5-photos.md rule 4) */
 
-  /* ---- Action roles (Palette distinctness): buttons and selections use these, never a palette colour directly ---- */
-  --c-action: var(--c-accent);      /* fill of every call to action on light grounds and of picked or checked states */
-  --c-on-action: var(--c-ink);      /* its label: 5.3:1 */
-  --c-action-hover: color-mix(in srgb, var(--c-accent) 72%, var(--c-accent-bright)); /* lighter on hover, ink label 6.6:1 */
+  /* ---- Action roles: buttons and selections use these, never a palette colour directly ---- */
+  --c-action: #1A5FD6;      /* "harbour blue": every button fill, links, the selected search tab, picked dates, selected rings, checkbox and radio accent. White on it 5.75:1; as text 5.75:1 on white, 5.27:1 on shade, 5.11:1 on tint */
+  --c-on-action: #FFFFFF;   /* label on action fills. 5.75:1 */
+  --c-action-hover: #134BB0; /* hover fill. White on it 7.9:1 */
+  --c-action-press: #0F3F96; /* pressed fill (with the scale .97). White on it 9.7:1 */
+  --c-link: var(--c-action); /* text links on light grounds */
 
-  /* ---- State colours, shared by both palettes ---- */
-  --c-error: #B3261E;       /* field errors, failed payment. 6.5:1 on white, 5.6:1 on its tint */
+  /* ---- State colours, shared by both palettes. Brand pass: success and warn move into the blue and cyan family
+     (the error red stays, for errors only, so an error never looks like an ordinary blue message) ---- */
+  --c-error: #B3261E;       /* field errors, failed payment only. 6.5:1 on white, 5.6:1 on its tint */
   --c-error-tint: #FBEAE8;
-  --c-success: #1D6B4A;     /* confirmed booking, ticket issued. 6.5:1 on white, 5.6:1 on its tint */
-  --c-success-tint: #E5F2EB;
-  --c-warn: #8A5A00;        /* fare changed, offer about to expire, few left. 5.9:1 on white, 5.2:1 on its tint */
-  --c-warn-tint: #FBF0DA;
-  --c-focus: var(--c-navy);       /* 14.9:1 on white, 4.6:1 against a teal button */
-  --c-focus-on-dark: var(--c-accent-bright);
-  --c-band: var(--c-ink);         /* the dark band role: pre-footer, footer, and any dark surface on inner pages. Ink, because Landfall has no navy wall (Palette distinctness). Moved here from the app's global.css at the Chief Officer's build checkpoint (note 2) */
+  --c-success: #0A5E86;     /* deep cyan-blue (the land family): confirmed booking, savings text, included ticks. 7.1:1 on white, 6.3:1 on its tint; white on it 7.1:1 */
+  --c-success-tint: #E1F5FB;
+  --c-warn: #2E3F9E;        /* indigo blue: fare changed, offer about to expire, few left (always with the alert icon and words). 9.1:1 on white, 7.9:1 on its tint */
+  --c-warn-tint: #ECEFFB;   /* muted 6.0:1, ink 14.8:1 */
+  --c-focus: var(--c-action);       /* 2px ring, 5.75:1 on white; always offset 2 to 3px so it sits on the ground */
+  --c-focus-on-dark: var(--c-link-on-dark); /* focus on navy, band and photos (photos keep the ink halo) */
 
-  /* ---- Type families (Chief Officer 2a: T1) ----
-     Newsreader (Production Type, SIL OFL 1.1), variable opsz 6-72, wght 300-600:
-     H1, H2 and destination city names only, weight 400, upright, never italic.
-     Albert Sans (SIL OFL 1.1), variable wght 300-700: every other word.
-     T2 fallback if the client wants no serif: set --f-display to --f-ui. */
-  --f-display: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --f-ui: "Albert Sans", "Helvetica Neue", Arial, sans-serif;
-  --fw-display: 400;
+  /* ---- Duotone icons (refine-r5.md 7.2): the tint layer of the -duo spot icons ---- */
+  --icon-tint: var(--c-action);
+  --icon-tint-o: .2;
+
+  /* ---- Type family (round 5, refine-r5.md section 4): Graphik only, at 400, 500 and 600 ----
+     Graphik (Commercial Type, self-hosted from app/fonts/). app/fonts.ts loads the files;
+     global.css maps --f-ui to its font variable, with the Medium gap face behind it. */
+  --f-ui: "Graphik", "Helvetica Neue", Arial, sans-serif;
   --fw-regular: 400;
-  --fw-medium: 500;         /* labels, values, nav links, card titles (Kasa's 500) */
-  --fw-strong: 600;         /* buttons, totals, tabs */
-  --opsz-display: 72;       /* Newsreader optical size at display sizes */
+  --fw-medium: 500;         /* labels, values, nav links, card titles. Never on figures (the Medium file has no tabular figures) */
+  --fw-strong: 600;         /* buttons, totals, tabs, display headings. The heaviest weight on the site */
 
-  /* ---- Type scale (390 to 1440, fluid between) ---- */
-  --t-hero: clamp(4rem, 3.26rem + 1.9vw, 6rem);         /* 40 to 60 (Kasa 40 to 56, opened up for the serif) */
-  --t-h1: clamp(3.2rem, 2.83rem + .95vw, 4.2rem);       /* 32 to 42: page titles */
-  --t-h2: clamp(2.6rem, 2.23rem + .95vw, 3.6rem);       /* 26 to 36: section headings */
-  --t-h3: 2rem;             /* sub-sections, panel titles (Albert Sans 500) */
-  --t-city: clamp(2.2rem, 2.05rem + .38vw, 2.6rem);     /* destination city names (Newsreader) */
-  --t-lead: clamp(1.6rem, 1.45rem + .38vw, 2rem);       /* hero subline, intros (Kasa 16 to 20/500) */
-  --t-title: 1.8rem;        /* card titles (Kasa 18/500) */
+  /* ---- Type scale (mobile first: fluid from 320 to 1440, the floor below 320 and the cap above 1440;
+     refine-r5.md 4.3, retuned in the round 5 copy pass). Slope = (max - min) / 1120px. ---- */
+  --t-hero: clamp(3.4rem, 2.77rem + 1.96vw, 5.6rem);    /* 34 to 56: home hero title, 600, 1.06, -0.03em */
+  --t-h1: clamp(2.8rem, 2.51rem + .89vw, 3.8rem);       /* 28 to 38: Help Center, About, Contact, 404, confirmation, 600, 1.1, -0.025em */
+  --t-promo: clamp(2.4rem, 2.11rem + .89vw, 3.4rem);    /* 24 to 34: promo banner headline, 600, 1.1, -0.025em */
+  --t-h2: clamp(2.4rem, 2.23rem + .54vw, 3rem);         /* 24 to 30: every section head (.a-head), pre-footer, 600, 1.15, -0.02em */
+  --t-h3: 1.8rem;           /* sub-sections, 600, 1.3 */
+  --t-item: 1.7rem;         /* "Why" items, 600 */
+  --t-card: 1.6rem;         /* H4 and card titles, 600, 1.35 (type tiles use 18) */
+  --t-city: clamp(2rem, 1.89rem + .36vw, 2.4rem);       /* 20 to 24: city on a tile, 600, 1.15, -0.015em */
+  --t-lead: clamp(1.6rem, 1.54rem + .18vw, 1.8rem);     /* 16 to 18: hero subline, page intros (500 on photos, 400 on white) */
+  --t-sub: clamp(1.5rem, 1.47rem + .09vw, 1.6rem);      /* 15 to 16: the one-line sub-line under a section head, 400 muted */
+  /* heading rhythm: line heights and tracking by role (tighter as the size grows) */
+  --lh-h1: 1.1;
+  --lh-h2: 1.15;
+  --lh-section: 1.25;
+  --lh-h3: 1.3;
+  --lh-lead: 1.45;
+  --lh-read: 1.65;
+  --tr-hero: -.03em;
+  --tr-h1: -.025em;
+  --tr-h2: -.02em;
+  /* section head spacing: H2 to its sub-line, and the head to its content */
+  --s-head-sub: .8rem;
+  --s-head: clamp(2rem, 1.77rem + .71vw, 2.8rem);       /* 20 to 28 */
+  --w-measure: 65ch;        /* reading text: at most about 65 characters a line */
+  --t-title: 1.8rem;        /* result and summary titles, 600 */
   --t-total: 2.2rem;        /* price totals (600, tabular) */
   --t-total-lg: 2.8rem;     /* booking summary total */
-  --t-ref: clamp(2.8rem, 2.5rem + .76vw, 3.6rem);       /* booking reference, 600, tracked .06em */
+  --t-price: 2rem;          /* deal and rail prices, 600, tabular */
+  --t-ref: clamp(2.8rem, 2.57rem + .71vw, 3.6rem);      /* booking reference, 600, tracked .06em */
   --t-body: 1.6rem;
+  --t-read: 1.7rem;         /* help articles, About, legal (16 below 641) */
   --t-small: 1.4rem;
-  --t-label: 1.2rem;        /* field labels inside the search card (Expedia technique), sentence case */
-  --t-button: 1.5rem;       /* Varun's buttons 14 to 15px/600 */
-  --t-nav: 1.5rem;
+  --t-label: 1.2rem;        /* field labels inside the search card, 500, tracked .01em */
+  --t-value: 1.5rem;        /* search field values and compact bar segments, 500 (empty: 400 muted) */
+  --t-micro: 1.2rem;        /* badges and tag chips, 600, .01em */
+  --t-button: 1.5rem;       /* buttons, 600 (14 on 40px outline pills) */
+  --t-nav: 1.4rem;          /* header items, Shop travel trigger, currency code, 500 (menu sheet 18) */
 
-  --lh-hero: 1.12;
+  --lh-hero: 1.06;
   --lh-head: 1.2;
   --lh-title: 1.4;
   --lh-body: 1.5;
   --lh-ui: 1.3;
-  --tr-display: -.005em;    /* Newsreader at display sizes: near Kasa's normal tracking */
   --tr-ref: .06em;          /* booking reference and airport codes */
 
   /* ---- Space (4px base) ---- */
@@ -113,78 +143,83 @@
   --s-9: 6.4rem;
   --s-10: 8rem;
   --s-11: 11.2rem;
-  --s-band: clamp(5.6rem, 4.12rem + 3.8vw, 9.6rem);     /* band padding: 56 to 96 (Kasa 56 to 72, more air for photos) */
+  --s-band: clamp(5.6rem, 4.12rem + 3.8vw, 9.6rem);     /* band padding: 56 to 96 */
+  --s-module: clamp(4rem, 3.48rem + 1.33vw, 5.6rem);    /* round 5: space above and below each home section, 40 to 56 (refine-r5.md 9.1) */
 
   /* ---- Layout ---- */
-  --container: 124.8rem;    /* 1248 (Kasa) */
-  --gutter: 1.6rem;         /* phone; 3.2rem from 641px, 9.6rem from 1440 (Kasa's x 96) */
-  --w-card: 100rem;         /* hero search card at 1440 (Kasa 916, widened for From, swap, To) */
+  --container: 124.8rem;    /* 1248 */
+  --gutter: 1.6rem;         /* phone; 3.2rem from 641px, 9.6rem from 1440 */
+  --w-card: var(--container); /* round 5: the search card is as wide as the content grid (refine-r5.md 6.1) */
   --w-text: 68rem;          /* reading column (About, legal) */
-  --w-list: 68rem;          /* results list column (Kasa 680) */
-  --h-nav: 6.6rem;          /* header strip (Kasa 66) */
+  --w-list: 68rem;          /* results list column */
+  --h-nav: 7.2rem;          /* round 5: the header at 1025 and up (6.4rem below, see the media block at the end) */
   --h-control: 4.4rem;      /* pills, tap targets */
-  --h-field: 5.6rem;        /* search card fields, form fields */
-  --h-go: 5.6rem;           /* Search button inside the card */
+  --h-field: 5.6rem;        /* form fields */
+  --h-sbar: 5.2rem;         /* round 5: the search card's field bar at 1025 and up */
+  --h-go: 4rem;             /* round 5: the Search button inside the bar */
   --h-compact: 5.2rem;      /* pinned compact search bar */
-  --h-tabs: 4rem;           /* Flights / Hotels tabs over the photo */
   --h-pricebar: 7.2rem;     /* sticky bottom price bar on phones */
 
   /* ---- Radii: one system ---- */
-  --r-sm: .8rem;            /* fields inside the card, chips, icon tiles (Kasa 8) */
-  --r-inner: 1.2rem;        /* buttons inside a search surface, compact bar (ruling, conflict 5) */
-  --r-md: 1.6rem;           /* cards, the search card, panels, photo grids (Kasa 16) */
-  --r-lg: 2.4rem;           /* destination cards and their photos (European Sleeper 24) */
-  --r-band: clamp(3.2rem, 2.59rem + 1.52vw, 4.8rem);    /* band joins and the hero's lower corners: 32 to 48 (European Sleeper 32 to 64, softened) */
+  --r-sm: .8rem;            /* fields inside the card, chips, icon tiles */
+  --r-inner: 1.2rem;        /* buttons inside a search surface, compact bar, the search bar */
+  --r-md: 1.6rem;           /* cards, the search card, panels, photo grids */
+  --r-lg: 2.4rem;           /* destination cards and their photos */
+  --r-band: clamp(3.2rem, 2.59rem + 1.52vw, 4.8rem);    /* band joins and the hero's lower corners: 32 to 48 */
   --r-pill: 999px;          /* every other button (Varun V9) */
 
-  /* ---- Shadows (ink-tinted, Kasa's very soft long shadows) ---- */
-  --sh-card: 0 14px 16px -2px rgba(11, 24, 48, .04);
-  --sh-panel: 0 24px 40px -12px rgba(11, 24, 48, .22);  /* the search card and its panel over the photo */
-  --sh-compact: 0 6px 14px rgba(11, 24, 48, .10);
-  --sh-arrow: 0 6px 8px rgba(11, 24, 48, .06);
-  --sh-nav: 0 1px 2px rgba(11, 24, 48, .06);
+  /* ---- Shadows (band-tinted, very soft long shadows; round 5 colour 11, 26, 66) ---- */
+  --sh-card: 0 14px 16px -2px rgba(11, 26, 66, .04);
+  --sh-card-hover: 0 8px 24px -12px rgba(11, 26, 66, .18); /* help tiles only */
+  --sh-panel: 0 24px 40px -12px rgba(11, 26, 66, .22);  /* the search card and its panel over the photo */
+  --sh-compact: 0 6px 14px rgba(11, 26, 66, .10);
+  --sh-arrow: 0 6px 8px rgba(11, 26, 66, .06);
+  --sh-nav: 0 1px 2px rgba(11, 26, 66, .06);
 
   /* ---- Easing ---- */
   --ease-std: cubic-bezier(.4, 0, .2, 1);          /* quick state changes */
-  --ease-settle: cubic-bezier(.34, 1.2, .64, 1);   /* nav hide and show, compact bar (Kasa: a small overshoot) */
-  --ease-reveal: cubic-bezier(.16, 1, .3, 1);      /* word reveal, panel growth, long ease-out (Kasa's expo-out) */
+  --ease-settle: cubic-bezier(.34, 1.2, .64, 1);   /* nav hide and show, compact bar (a small overshoot) */
+  --ease-reveal: cubic-bezier(.16, 1, .3, 1);      /* word reveal, panel growth, long ease-out */
   --ease-fade: cubic-bezier(.45, 0, .55, 1);       /* the hero crossfade */
   --ease-in: cubic-bezier(.4, 0, 1, 1);            /* exits */
+  --ease-move: cubic-bezier(.77, 0, .175, 1);      /* something crossing the screen (the plane on its route) */
 
   /* ---- Durations ---- */
-  --d-fast: 150ms;          /* colour and tint (Kasa field 150ms) */
-  --d-panel: 200ms;         /* panel height, accordion (Kasa 200ms) */
-  --d-nav: 400ms;           /* nav and compact bar transform (Kasa) */
-  --d-zoom: 500ms;          /* destination photo zoom to 1.1 (European Sleeper) */
-  --d-reveal: 600ms;        /* word reveal per word (Kasa) */
-  --d-stagger: 45ms;        /* between words (Kasa 38 to 50) */
-  --d-fade: 900ms;          /* hero crossfade (Kasa about 650, slowed for stills) */
-  --d-slide: 6500ms;        /* each hero photo holds (Kasa about 5s per video) */
+  --d-fast: 150ms;          /* colour and tint */
+  --d-panel: 200ms;         /* panel height, accordion */
+  --d-nav: 400ms;           /* nav and compact bar transform */
+  --d-zoom: 500ms;          /* destination photo zoom */
+  --d-reveal: 600ms;        /* word reveal per word */
+  --d-stagger: 45ms;        /* between words */
+  --d-fade: 900ms;          /* hero crossfade */
+  --d-slide: 6500ms;        /* each hero photo holds */
   --d-breathe: 1000ms;      /* button label breathing and sheen (Varun V9) */
   --d-nudge: 400ms;         /* button arrow nudge (Varun V9) */
   --d-settle: 7000ms;       /* each hero photo settles from 1.06 to 1 while it shows */
+  --d-flight: 2600ms;       /* one crossing of the plane on its dotted route (components/ui/FlightPath.tsx) */
 
   /* ---- Motion amounts ---- */
   --zoom-scroll: 1.125;     /* hero photo scale at the end of the hero (Varun V5) */
   --zoom-settle: 1.06;      /* each slide starts this much larger and settles */
-  --zoom-card: 1.1;         /* destination photo on hover (European Sleeper) */
-  --reveal-rise: 8px;       /* word reveal starts this low (Kasa) */
-  --reveal-blur: 8px;       /* and this blurred (Kasa) */
+  --zoom-card: 1.1;         /* destination photo on hover */
+  --reveal-rise: 8px;       /* word reveal starts this low */
+  --reveal-blur: 8px;       /* and this blurred */
   --press: .97;
 
   /* ---- Layers ---- */
   --z-hero-ui: 2;
   --z-panel: 40;
-  --z-compact: 110;        /* above the header (100) so the docked bar sits on the header's white strip (Chief Officer 2b, note 1) */
+  --z-compact: 110;        /* above the header (100) so the docked bar sits on the header's white strip */
   --z-nav: 100;
   --z-sheet: 1000;
 
   /* ---- Round 3 (landfall/design/round3-spec.md, ground rules): deals, scores, rails, the mode switch ---- */
-  --c-save: var(--c-success);       /* savings lines only ("$74 below this route's usual fare"). 6.5:1 on white */
+  --c-save: var(--c-success);       /* savings lines only ("$74 below this route's usual fare"). 7.1:1 on white */
   --c-save-tint: var(--c-success-tint);
-  --c-score: var(--c-navy);         /* review score badge fill, white numerals (14.9:1). Harbour: sea */
+  --c-save-fill: var(--c-success);  /* round 5: the "21% below usual" badge on deal photos, white 12/600 text, 7.1:1 */
+  --c-score: var(--c-navy);         /* review score badge fill, white numerals (15.0:1) */
   --t-score: 1.6rem;                /* score numerals 600 tabular */
-  --t-rank: 1.3rem;                 /* small meta lines on dense rows (13/500) */
+  --t-rank: 1.3rem;                 /* caption: fine print, small meta lines on dense rows (13/500; figures at 400 or 600) */
   --w-rail-card: 29.6rem;           /* deal and recommendation cards: 4 visible in 1248 with 24 gaps */
   --h-datestrip: 6.4rem;            /* the date and price strip on results */
   --h-modeline: 2px;                /* the landfall line under the active mode */
@@ -193,12 +228,38 @@
   --d-mode-stagger: 40ms;           /* per card, at most 6 cards staggered */
   --rise-mode: 12px;
   --z-skip: 1100;
+  /* ---- Round 4 (design/refine-r4.md), retuned in round 5 ---- */
+  --t-page: clamp(2.6rem, 2.43rem + .54vw, 3.2rem);    /* 26 to 32 (320 to 1440): product page titles and the help article H1, 600 */
+  --t-section: clamp(2rem, 1.89rem + .36vw, 2.4rem);   /* 20 to 24 (320 to 1440): product section titles, dialogs, 600 */
+  --t-dialog: 2rem;          /* dialog, sheet and panel titles, 600 */
+  --t-tab: 1.4rem;           /* round 5: search card tabs, 500, selected 600 */
+  --tr-page: -.015em;        /* page titles and booking totals */
+  --tr-tight: -.01em;        /* sans at 20px and up */
+  --tr-label: .01em;         /* 12px field labels */
+  --h-searchtabs: 7.6rem;    /* round 5: the tab row inside the search card, icon over label (6.8rem at 640 and below) */
+  --w-shop: 36rem;           /* Shop travel panel */
+  --w-picker: 72rem;         /* currency dialog at 1025 and up */
+  --sh-header: 0 1px 0 var(--c-line), 0 8px 24px -16px rgba(11, 26, 66, .18);  /* solid header */
+  --d-header: 200ms;         /* transparent to solid */
+  --d-line-in: 240ms;        /* nav line grows (with --ease-reveal) */
+  --d-line-out: 160ms;       /* nav line shrinks (with --ease-in) */
+  --d-hover-open: 120ms;     /* Shop travel hover intent */
+  --d-hover-close: 300ms;    /* Shop travel leave delay */
+  --d-tabline: 180ms;        /* r5 polish: tab indicators (search card underline, flight sort line and dot), quick and crisp (with --ease-snap) */
+  --ease-snap: cubic-bezier(.2, .8, .2, 1);  /* r5 polish: strong ease-out for tab indicators, no overshoot */
+  --z-header-open: 120;      /* header while a dropdown is open: above the compact bar (110) */
 }
 
+/* round 5: the header and the search tab row are shorter on smaller screens (refine-r5.md 5.3, 6.2) */
+@media (max-width: 1024px) { :root { --h-nav: 6.4rem; } }
+@media (max-width: 640px) { :root { --h-searchtabs: 6.8rem; } }
+
 /* ---- Palette P-H: Harbour gold, re-measured on the Lisbon hero (alternate) ----
-   Only palette roles change; type, space, motion and layout stay. */
+   Only palette roles change; type, space, motion and layout stay. Round 5: Harbour keeps every value
+   it had; the new tokens get harbour values here so nothing resolves to a navy-palette colour
+   (refine-r5.md 3.3). */
 :root[data-palette="harbour"] {
-  --c-navy: #0A4D68;        /* Riviera (revised 2026-11-11, replaces Harbour gold): deep ocean. Links, bands, score badges. White on it 9.2:1 */
+  --c-navy: #0A4D68;        /* Riviera: deep ocean. Links, bands, score badges. White on it 9.2:1 */
   --c-ink: #0A2A3C;         /* ocean ink. 14.9:1 on white */
   --c-muted: #46606F;       /* 6.6:1 on white, 6.0:1 on sky mist */
   --c-accent: #C2410C;      /* deep coral. Focus ring and the landfall line on light: 5.2:1 on white */
@@ -214,11 +275,21 @@
   --c-scrim-rgb: 10, 42, 60;
   --c-theme: #0A4D68;
   --fx-grade: sepia(.12) saturate(.92) contrast(1.03); /* warms the same photos toward the roofs */
-  /* Harbour's actions fill with its own gold and an ink label (Chief Officer, final build checkpoint, 2026-11-11: sea-navy fills collided
-     with both of Overwing's palettes). Ink on gold 9.5:1; ink on the hover gold 11:1. Terracotta focus stays */
+  /* Harbour's actions fill with its own coral and an ink label (Chief Officer, final build checkpoint, 2026-11-11). */
   --c-action: var(--c-accent-bright);
   --c-on-action: var(--c-ink);
   --c-action-hover: color-mix(in srgb, var(--c-accent-bright) 72%, #FFFFFF);
   --c-focus: var(--c-accent);
+  --c-focus-on-dark: var(--c-accent-bright);
   --c-band: var(--c-navy);   /* Harbour keeps its sea bands */
+  /* round 5 tokens, harbour values (refine-r5.md 3.3) */
+  --c-link: var(--c-navy);   /* 9.2:1 on white */
+  --c-land-deep: #C2410C;    /* 5.2:1 on white */
+  --c-land-tint: #FDEBE5;
+  --c-link-on-dark: #BFE3F2;
+  --c-line-strong: #C3D6E1;
+  --c-action-press: color-mix(in srgb, var(--c-accent-bright) 82%, #000);
+  --c-save-fill: var(--c-success);
+  --icon-tint: var(--c-accent);
+  --c-land-soft: color-mix(in srgb, var(--c-navy) 30%, var(--c-tint)); /* brand pass: harbour keeps its soft ocean in the spot art */
 }

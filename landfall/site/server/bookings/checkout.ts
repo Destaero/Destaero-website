@@ -21,13 +21,14 @@ import { randomUUID } from 'node:crypto';
 import { adminDb } from '@/server/db/supabase';
 import { conflict, unavailable, unprocessable } from '@/server/errors';
 import { SupplyError } from '@/server/errors';
-import { stripeConfigured, stripeLive, supplierLive } from '@/server/env';
+import { paymentsMode, stripeLive, supplierLive } from '@/server/env';
 import { log } from '@/server/log';
 import { guestKeyFor, newReference, seal, sha256 } from '@/server/crypto';
 import { getItinerary } from '@/server/flights';
 import { getRate } from '@/server/stays';
 import { flightSupplier, staySupplier } from '@/server/supply';
-import { createAuthorization, retrieveIntent } from '@/server/payments/stripe';
+import { createAuthorization, providerOf, retrieveIntent } from '@/server/payments';
+import { accountPassportNumber } from '@/server/accounts';
 import { addEvent, bookingByCheckoutKey, paymentFor } from '@/server/bookings/store';
 import { ageOn, type FlightCheckoutInput, type StayCheckoutInput, type CheckoutInput } from '@/server/bookings/schemas';
 import { fareFor, type FareId } from '@/lib/travel/flights';
@@ -47,17 +48,20 @@ export type FlightSensitive = { kind: 'flight'; travelers: OrderTraveler[]; pass
 export type StaySensitive = { kind: 'stay'; guests: { given: string; family: string }[]; requests?: string; device: { ip?: string; userAgent?: string } };
 
 export async function startCheckout(input: CheckoutInput, user: SessionUser | null, ctx: Ctx): Promise<CheckoutStarted> {
-  if (!stripeConfigured()) throw unavailable('payments_unavailable');
+  /* Stripe's card fields, or the test card while every booking is a test booking (round 7) */
+  const mode = paymentsMode();
+  if (mode === 'off') throw unavailable('payments_unavailable');
 
   const existing = await bookingByCheckoutKey(input.checkoutKey);
   if (existing) return resume(existing, user);
 
   const device = { ip: ctx.ip, userAgent: ctx.req.headers.get('user-agent') ?? undefined };
   const id = randomUUID();
-  const draft = input.kind === 'flight' ? await prepareFlight(input, id, device) : await prepareStay(input, id, device);
-  /* real money only for real bookings, and real bookings only for real money */
-  if (stripeLive() !== supplierLive(draft.row.supplier)) {
-    log.error('ALERT payment_mode_mismatch', { supplier: draft.row.supplier, stripeLive: stripeLive() });
+  const draft = input.kind === 'flight' ? await prepareFlight(input, id, device, user) : await prepareStay(input, id, device);
+  /* real money only for real bookings, and real bookings only for real money (the test card is never real money) */
+  const moneyLive = mode === 'stripe' && stripeLive();
+  if (moneyLive !== supplierLive(draft.row.supplier)) {
+    log.error('ALERT payment_mode_mismatch', { supplier: draft.row.supplier, stripeLive: moneyLive, mode });
     throw unavailable('payments_unavailable');
   }
 
@@ -85,7 +89,7 @@ export async function startCheckout(input: CheckoutInput, user: SessionUser | nu
    so a repeat with the same idempotency key returns the same intent instead of an error. */
 async function authorize(bookingId: string, reference: string, amount: number, currency: string, kind: 'flight' | 'stay') {
   const pi = await createAuthorization({ bookingId, reference, amount, currency, description: `Landfall ${kind === 'flight' ? 'flight' : 'stay'} booking ${reference}` });
-  const { error } = await adminDb().from('payments').upsert({ booking_id: bookingId, intent_id: pi.id, status: 'requires_payment', amount: pi.amount, currency }, { onConflict: 'intent_id', ignoreDuplicates: true });
+  const { error } = await adminDb().from('payments').upsert({ booking_id: bookingId, provider: providerOf(pi.id), intent_id: pi.id, status: 'requires_payment', amount: pi.amount, currency }, { onConflict: 'intent_id', ignoreDuplicates: true });
   if (error) throw new Error(`payments.insert: ${error.message}`);
   return pi;
 }
@@ -122,7 +126,7 @@ async function insertWithReference(row: Record<string, unknown>): Promise<string
 type Draft = { row: Omit<BookingRow, 'id' | 'reference' | 'user_id' | 'status' | 'checkout_key' | 'contact_email' | 'contact_phone' | 'guest_token_hash' | 'failure_code' | 'fulfilment_attempts' | 'fulfilment_started_at' | 'confirmed_at' | 'cancelled_at' | 'created_at' | 'updated_at' | 'supplier_order_id' | 'supplier_reference' | 'live_mode' | 'needs_review' | 'supplier_pending'> & { live_mode?: boolean } };
 
 /* ---------- flights ---------- */
-async function prepareFlight(input: FlightCheckoutInput, bookingId: string, device: FlightSensitive['device']): Promise<Draft> {
+async function prepareFlight(input: FlightCheckoutInput, bookingId: string, device: FlightSensitive['device'], user: SessionUser | null): Promise<Draft> {
   const it = await getItinerary(input.offerId);
   if (!it || Date.now() > it.offer.expiresAt) throw conflict('offer_expired');
   const { offer, search, stored } = it;
@@ -134,6 +138,10 @@ async function prepareFlight(input: FlightCheckoutInput, bookingId: string, devi
   const lastDay = search.ret ?? search.depart;
   const today = new Date().toISOString().slice(0, 10);
   const problems: { index: number; field: string; code: string }[] = [];
+  /* round 7: the passport saved in the account, for one traveler only (the account holder) */
+  const fromAccount = offer.passport ? input.travelers.map((t, i) => (t.passport?.fromAccount ? i : -1)).filter((i) => i > -1) : [];
+  const savedNumber = fromAccount.length && user ? await accountPassportNumber(user.id) : null;
+  fromAccount.forEach((i, n) => { if (!savedNumber || n > 0) problems.push({ index: i, field: 'passport', code: 'passport_required' }); });
   input.travelers.forEach((t, i) => {
     if (t.bornOn >= today) problems.push({ index: i, field: 'bornOn', code: 'date_of_birth_in_future' });
     const age = ageOn(t.bornOn, search.depart);
@@ -157,13 +165,15 @@ async function prepareFlight(input: FlightCheckoutInput, bookingId: string, devi
 
   const travelers: OrderTraveler[] = input.travelers.map((t) => ({
     title: t.title, given: t.given, family: t.family, bornOn: t.bornOn, gender: t.gender, type: t.type,
-    passport: offer.passport && t.passport ? t.passport : null
+    passport: offer.passport && t.passport ? { number: t.passport.fromAccount ? savedNumber! : t.passport.number!, country: t.passport.country, expiresOn: t.passport.expiresOn } : null
   }));
   const sensitive: FlightSensitive = { kind: 'flight', travelers, passengers: stored.passengers, device };
   const summary = {
     kind: 'flight', search, slices: offer.slices, owner: offer.owner, fare: fare.id, fareName: fare.name,
     cabin: search.cabin, pax: offer.passengers, dict: offer.dict, base: q.total - q.tax, tax: q.tax, total: q.total,
-    conditions: { change: fare.rows?.changes ?? '', refund: fare.rows?.refunds ?? '' }, passport: offer.passport
+    conditions: { change: fare.rows?.changes ?? '', refund: fare.rows?.refunds ?? '' }, passport: offer.passport,
+    /* round 6: the fare's rules as booked; extra bag prices are left out (a quote for the search, not part of the booking) */
+    ...(fare.rules ? { rules: { ...fare.rules, extras: undefined } } : {})
   };
   return {
     row: {
@@ -201,7 +211,7 @@ async function prepareStay(input: StayCheckoutInput, bookingId: string, device: 
       photo: hotel.photos[0]?.name ?? null, checkIn: hotel.checkIn, checkOut: hotel.checkOut, keyCollection: hotel.keyCollection ?? null
     },
     room: { id: room.id, name: room.name },
-    plan: { id: plan.id, name: plan.name, board: plan.board ?? null, refundable: plan.refundable, freeCancelUntil: plan.refundable ? plan.freeCancelUntil ?? null : null, conditions: plan.conditions ?? [] },
+    plan: { id: plan.id, name: plan.name, board: plan.board ?? null, refundable: plan.refundable, freeCancelUntil: plan.refundable ? plan.freeCancelUntil ?? null : null, conditions: plan.conditions ?? [], cancelSteps: plan.cancelSteps ?? [] },
     room_amount: q.total - q.tax, tax: q.tax, total: q.total, payAtHotel: q.payAtHotel,
     guests: input.guests.map((g) => `${g.given} ${g.family}`), requests: input.requests || null
   };

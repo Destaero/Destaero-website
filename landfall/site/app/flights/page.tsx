@@ -13,6 +13,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { cityOf, parseFlightSearch, searchQuery, todayIso } from '@/lib/travel/flights';
 import { addIsoDays } from '@/lib/format';
+import { dictFor } from '@/lib/travel/registry';
+import Names from '@/components/ui/Names';
 import CompactSearch from '@/components/search/CompactSearch';
 import Results, { type ResultsInit } from '@/components/flights/Results';
 
@@ -27,7 +29,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const from = cityOf(parsed.search.from), to = cityOf(parsed.search.to);
   return {
     title: `Flights from ${from} to ${to}`,
-    description: `Compare flights from ${from} to ${to} by price, stops and travel time, with taxes and fees in every total.`
+    description: `Compare flights from ${from} to ${to} by price, stops and travel time. The price you see is what you pay.`
   };
 }
 
@@ -43,6 +45,8 @@ export default async function FlightsPage({ searchParams }: Props) {
   const dates = [-3, -2, -1, 0, 1, 2, 3].map((d) => ({ date: addIsoDays(s.depart, d), lowest: null }));
   return (
     <div className="t-page -search t-flights">
+      {/* round 6: the names the server knows for the route, registered in the browser before the search bar and title read them */}
+      <Names dict={dictFor([s.from, s.to], [])} />
       <CompactSearch flights={s} />
       <Results key={searchQuery(s)} search={s} init={init} dates={dates} today={todayIso()} />
     </div>

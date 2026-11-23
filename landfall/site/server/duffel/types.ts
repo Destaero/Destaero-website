@@ -26,6 +26,14 @@ export type DuffelBaggage = { type: 'checked' | 'carry_on'; quantity: number };
 export type DuffelSegmentPassenger = {
   passenger_id: string; cabin_class: string; cabin_class_marketing_name: string | null;
   fare_basis_code?: string | null; baggages: DuffelBaggage[];
+  cabin?: {
+    name?: string | null; marketing_name?: string | null;
+    amenities?: {
+      wifi?: { available?: boolean | null; cost?: 'free' | 'paid' | 'free or paid' | 'n/a' | string | null } | null;
+      power?: { available?: boolean | null } | null;
+      seat?: { pitch?: string | null; legroom?: string | null; type?: string | null } | null;
+    } | null;
+  } | null;
 };
 export type DuffelSegment = {
   id: string; departing_at: string; arriving_at: string;
@@ -54,6 +62,15 @@ export type DuffelOffer = {
   supported_passenger_identity_document_types?: string[];
   payment_requirements: { requires_instant_payment: boolean; price_guarantee_expires_at: string | null; payment_required_by: string | null };
   total_emissions_kg?: string | null;
+  /* only on GET /air/offers/<id>?return_available_services=true; empty when none or the airline isn't supported */
+  available_services?: DuffelService[];
+};
+/* an extra the airline sells with the offer (baggage today); total_amount is one unit. The metadata
+   may be null when the airline doesn't expose it. */
+export type DuffelService = {
+  id: string; type: string; total_amount: string; total_currency: string; maximum_quantity: number;
+  passenger_ids: string[]; segment_ids: string[];
+  metadata?: { type?: 'checked' | 'carry_on' | string; maximum_weight_kg?: number | null; maximum_length_cm?: number | null; maximum_height_cm?: number | null; maximum_depth_cm?: number | null } | null;
 };
 export type DuffelOfferRequest = { id: string; live_mode: boolean; created_at: string; passengers: DuffelOfferPassenger[]; offers: DuffelOffer[] };
 
