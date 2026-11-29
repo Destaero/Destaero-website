@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
+  <!-- Destaero tab icon, Glidepath (round 8). Round 6 favicon cut: heavier arc, bigger island, one band of sea. A favicon is its own document and cannot read the site's tokens, so the palette is written here; in a dark browser the navy turns white and the cyan bright cyan. -->
+  <style>.k{fill:#0E2357}.l{fill:#0A8DB8}.a{fill:#1A5FD6}@media (prefers-color-scheme:dark){.k{fill:#FFFFFF}.l{fill:#4CCFF2}}</style>
+  <path class="k" d="M0 6A28 28 0 0 1 26.55 25.1L17.52 28.13A20.07 20.07 0 0 0 0 14Z"/>
+  <path class="a" d="M27 33A10.5 10.5 0 0 1 48 33Z"/>
+  <path class="l" d="M3 36H45A3 3 0 0 1 45 42H3A3 3 0 0 1 3 36Z"/>
+</svg>

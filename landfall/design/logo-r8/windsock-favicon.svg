@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
+  <!-- Destaero tab icon, Windsock (round 8). A heavier pole and a fatter sock with wider gaps. A favicon is its own document and cannot read the site's tokens, so the palette is written here; in a dark browser the navy turns white and the cyan bright cyan. -->
+  <style>.k{fill:#0E2357}.l{fill:#0A8DB8}.a{fill:#1A5FD6}@media (prefers-color-scheme:dark){.k{fill:#FFFFFF}.l{fill:#4CCFF2}}</style>
+  <path class="k" d="M4.7 3H4.7A3.2 3.2 0 0 1 7.9 6.2V41.8A3.2 3.2 0 0 1 4.7 45H4.7A3.2 3.2 0 0 1 1.5 41.8V6.2A3.2 3.2 0 0 1 4.7 3Z"/>
+  <path class="k" d="M13.37 2.7L22.48 7L17.46 25.26L7.43 24.3Z"/>
+  <path class="l" d="M25.05 8.22L31.49 11.26L27.38 26.2L20.29 25.53Z"/>
+  <path class="k" d="M34.06 12.47L39.46 15.02L36.16 27.04L30.21 26.47Z"/>
+  <path class="l" d="M42.03 16.23L48.02 19.06L45.58 27.94L38.99 27.31Z"/>
+</svg>

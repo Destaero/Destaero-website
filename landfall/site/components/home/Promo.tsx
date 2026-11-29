@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import Photo, { hasPhoto } from '@/components/ui/Photo';
 import FlightPath from '@/components/ui/FlightPath';
+import { PromoDecor } from '@/components/season/Decor';
 import { ModeSwap, useMode } from '@/components/home/Mode';
 import { requestSearch } from '@/lib/client';
 import { DEFAULT_ORIGIN } from '@/lib/site';
@@ -57,6 +58,8 @@ function Band({ id, chip, title, line, fine, art, cta }: {
       </div>
       <div className="m-promo__art" aria-hidden="true">{art}</div>
       <div className="m-promo__cta">{cta}</div>
+      {/* the seasonal layer: a sprig on the corner and the theme's tag (the band's colour and snow are CSS, season.css) */}
+      <PromoDecor />
     </div>
   );
 }

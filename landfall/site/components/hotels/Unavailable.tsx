@@ -45,7 +45,7 @@ export default function StayUnavailable({ kind, city, photo: own, level = 'h1', 
           {kind === 'soon' ? (
             <>
               <H className="t-section" id={titleId}>{title ?? 'Stays are coming soon'}</H>
-              <p className="t-body t-muted">{line ?? 'You can’t book stays on Landfall yet. Flights are open now, and the price you see is what you pay.'}</p>
+              <p className="t-body t-muted">{line ?? 'You can’t book stays on Destaero yet. Flights are open now, and the price you see is what you pay.'}</p>
               <div className="h-empty__actions">
                 {(() => { const f = flightsFor(city, checkin, checkout); return <ButtonLink href={f.href} onClick={() => setSearch({ tab: 'flights' })} arrow>{f.label}</ButtonLink>; })()}
               </div>

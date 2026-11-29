@@ -430,7 +430,7 @@ function MenuSheet({ open, onClose, user, onSignOut, onTab }: { open: boolean; o
           <p className="o-menu__head">Support</p>
           {row('/help', 'Help Center')}
           {row('/contact', 'Contact us')}
-          {row('/about', 'About Landfall')}
+          {row('/about', 'About Destaero')}
           {row('/terms', 'Terms and conditions')}
           {row('/privacy', 'Privacy policy')}
         </div>

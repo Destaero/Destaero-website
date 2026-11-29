@@ -106,7 +106,7 @@ export default function FindBooking() {
             </Notice>
           )}
           {out.kind === 'account' && (
-            <Notice tone="info" title="This booking is in a Landfall account"
+            <Notice tone="info" title="This booking is in a Destaero account"
               actions={<ButtonLink href={`/login?next=${encodeURIComponent(`/bookings/${out.ref}`)}`} variant="outline">Sign in</ButtonLink>}>
               <p>{session.user ? 'It belongs to a different account. Sign out, then sign in with the account you booked with to see it.' : 'Sign in with the account you booked with to see it.'}</p>
             </Notice>

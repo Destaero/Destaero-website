@@ -32,8 +32,9 @@ import { signOut as endSession, useSession } from '@/lib/session';
 import { getSearch, setSearch } from '@/components/search/store';
 import Icon from '@/components/ui/Icon';
 import Photo from '@/components/ui/Photo';
-import Logo from '@/components/chrome/Logo';
 import { CurrencyButton } from '@/components/chrome/Currency';
+import { SeasonGlyph, useSeason } from '@/components/chrome/Season';
+import { BandDecor, MotionToggle } from '@/components/season/Decor';
 import { AIRPORTS, CITIES } from '@/lib/data/places';
 import { DEFAULT_ORIGIN } from '@/lib/site';
 
@@ -76,6 +77,10 @@ export default function Footer() {
   const router = useRouter();
   const user = useSession().user;
   const phone = useMedia('(max-width: 640px)');
+  /* the seasonal layer (lib/seasons.ts): the garland and falling snow across the band (BandDecor), the band's
+     question, one line beside the copyright, and Pause animations (MotionToggle, round 8: it left the hero). Every
+     page with the band carries them */
+  const season = useSeason();
   const band = !NO_BAND.some((p) => pathname.startsWith(p)) && !NO_BAND_PARTS.some((p) => pathname.includes(p));
 
   function startSearch() {
@@ -114,7 +119,7 @@ export default function Footer() {
     { text: 'Contact us', href: '/contact' }
   ];
   const company: L[] = [
-    { text: 'About Landfall', href: '/about' }
+    { text: 'About Destaero', href: '/about' }
   ];
   const legal: L[] = [
     { text: 'Terms and conditions', href: '/terms' },
@@ -131,15 +136,16 @@ export default function Footer() {
       </div>
       {band && (
         <section className="o-prefooter" aria-labelledby="prefooter-title">
+          <BandDecor />
           <div className="l-container">
-            <h2 className="o-prefooter__title t-display t-h2" id="prefooter-title">Where will you land next?</h2>
+            <h2 className="o-prefooter__title t-display t-h2" id="prefooter-title">{season?.prefooter ?? 'Where will you land next?'}</h2>
             <button type="button" className="a-button -bright o-prefooter__cta" onClick={startSearch}>Start a search<Icon name="arrow" /></button>
           </div>
         </section>
       )}
       <footer className="o-footer">
         <div className="l-container o-footer__in">
-          <Logo className="o-footer__logo" />
+          {/* round 8 (Varun): no logo here for now, while the site's name changes */}
           <div className="o-footer__contact">
             <a className="o-footer__phone" href={SITE.phoneHref} aria-label={`Call ${SITE.phone}`}>{SITE.phone}</a>
             <a className="o-footer__email" href={`mailto:${SITE.email}`}>{SITE.email}</a>
@@ -176,7 +182,9 @@ export default function Footer() {
             <p>Prices in other currencies are approximate, converted at the day’s rate from the European Central Bank or, for currencies it does not publish, from Currency API. You always pay in US dollars.</p>
           </div>
           <div className="o-footer__legal">
-            <p>© 2026 Landfall</p>
+            <p>© 2026 Destaero</p>
+            {season?.signoff && <p className="o-footer__season"><SeasonGlyph name={season.glyph} />{season.signoff}</p>}
+            <MotionToggle />
             <p>Created with love by Digital Heroes</p>
           </div>
         </div>

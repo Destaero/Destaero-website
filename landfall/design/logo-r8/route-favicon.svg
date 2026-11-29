@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
+  <!-- Destaero tab icon, Route (round 8). No ring at 16px: a flat foot, a heavier arc and a bigger dot. A favicon is its own document and cannot read the site's tokens, so the palette is written here; in a dark browser the navy turns white and the cyan bright cyan. -->
+  <style>.k{fill:#0E2357}.l{fill:#0A8DB8}.a{fill:#1A5FD6}@media (prefers-color-scheme:dark){.k{fill:#FFFFFF}.l{fill:#4CCFF2}}</style>
+  <path class="k" d="M1.65 29.4A19.95 19.95 0 0 1 33.61 13.47L27.89 21.05A10.45 10.45 0 0 0 11.15 29.4Z"/>
+  <path class="l" d="M27.2 29.4A9.6 9.6 0 1 0 46.4 29.4A9.6 9.6 0 1 0 27.2 29.4Z"/>
+</svg>

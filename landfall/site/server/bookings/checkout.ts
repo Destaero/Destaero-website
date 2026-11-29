@@ -88,7 +88,7 @@ export async function startCheckout(input: CheckoutInput, user: SessionUser | nu
 /* The booking's PaymentIntent and its payments row. Every parameter comes from the booking alone,
    so a repeat with the same idempotency key returns the same intent instead of an error. */
 async function authorize(bookingId: string, reference: string, amount: number, currency: string, kind: 'flight' | 'stay') {
-  const pi = await createAuthorization({ bookingId, reference, amount, currency, description: `Landfall ${kind === 'flight' ? 'flight' : 'stay'} booking ${reference}` });
+  const pi = await createAuthorization({ bookingId, reference, amount, currency, description: `Destaero ${kind === 'flight' ? 'flight' : 'stay'} booking ${reference}` });
   const { error } = await adminDb().from('payments').upsert({ booking_id: bookingId, provider: providerOf(pi.id), intent_id: pi.id, status: 'requires_payment', amount: pi.amount, currency }, { onConflict: 'intent_id', ignoreDuplicates: true });
   if (error) throw new Error(`payments.insert: ${error.message}`);
   return pi;

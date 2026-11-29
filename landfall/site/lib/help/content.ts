@@ -91,7 +91,7 @@ export const ARTICLES: HelpArticle[] = [
       { p: 'Bag allowances are set by the airline and depend on the fare. Before you choose, each fare lists the personal item, cabin bag and checked bags each traveler can bring, by flight when they differ, with the weight and size when the airline gives them.' },
       { p: "When the airline doesn't give a weight or size, its own rules set the limits. The fare rules say so and link to the airline's rules when we have the link." },
       { p: 'To see only flights with bags included, use the Bags filter on the results page.' },
-      { p: "When the airline sells extra bags, the fare rules show its price and limits for each. Landfall can't add bags yet. You may be able to add one with the airline after you book, using your booking reference." }
+      { p: "When the airline sells extra bags, the fare rules show its price and limits for each. Destaero can't add bags yet. You may be able to add one with the airline after you book, using your booking reference." }
     ],
     related: ['whats-in-my-fare', 'seats-and-check-in'],
     confirm: 'Bag purchases with the airline after booking ("You may be able to add one with the airline after you book").'
@@ -136,7 +136,7 @@ export const ARTICLES: HelpArticle[] = [
     keywords: ['seat', 'seats', 'check in', 'check-in', 'boarding pass', 'airport'],
     body: [
       /* the fare's "Seat choice" row says "Choose before check-in" or "Assigned at check-in" (server/supply/duffel.ts) */
-      { p: "Landfall doesn't sell seat selection yet. Each fare says whether you can choose a seat with the airline before check-in, or whether the airline assigns one at check-in." },
+      { p: "Destaero doesn't sell seat selection yet. Each fare says whether you can choose a seat with the airline before check-in, or whether the airline assigns one at check-in." },
       { p: 'Check in online with the airline before you go, using your booking reference. Bring the passport or ID you entered for each traveler.' },
       { p: 'Your booking reference is in your confirmation email and in [Trips](/bookings).' }
     ],
@@ -239,7 +239,7 @@ export const ARTICLES: HelpArticle[] = [
       { p: 'Flight changes and refunds have to be made before the first flight leaves. If you miss a flight without canceling first, the airline may cancel the rest of the trip, including the return.' }
     ],
     related: ['refunds', 'free-cancellation', 'whats-in-my-fare'],
-    confirm: 'Any Landfall fee for changes or cancellations (none is charged or mentioned today).'
+    confirm: 'Any Destaero fee for changes or cancellations (none is charged or mentioned today).'
   },
   {
     slug: 'refunds', topic: 'changes', popular: 6,
@@ -273,11 +273,11 @@ export const ARTICLES: HelpArticle[] = [
   /* ---------- Stays ---------- */
   {
     slug: 'booking-stays', topic: 'stays', when: 'staysClosed',
-    title: 'Can I book stays on Landfall?',
+    title: 'Can I book stays on Destaero?',
     summary: 'Not yet. Stays are coming soon; flights are open now.',
     keywords: ['stays', 'hotel', 'hotels', 'book a stay', 'apartment', 'available'],
     body: [
-      { p: 'Not yet. Stays are coming soon to Landfall. Until they open, stay pages show "Stays are coming soon".' },
+      { p: 'Not yet. Stays are coming soon to Destaero. Until they open, stay pages show "Stays are coming soon".' },
       { p: 'Flights are open now, and the price you see is what you pay. [Search flights](/).' }
     ],
     related: ['stay-prices', 'free-cancellation', 'check-in-and-house-rules'],
@@ -285,7 +285,7 @@ export const ARTICLES: HelpArticle[] = [
   },
   {
     slug: 'booking-stays', topic: 'stays', when: 'staysOpen',
-    title: 'Can I book stays on Landfall?',
+    title: 'Can I book stays on Destaero?',
     summary: 'Yes. Search by city, dates, guests and rooms.',
     keywords: ['stays', 'hotel', 'hotels', 'book a stay', 'apartment', 'available'],
     body: [
@@ -410,7 +410,7 @@ export const ARTICLES: HelpArticle[] = [
   },
   {
     slug: 'this-browser', topic: 'safety',
-    title: 'What Landfall keeps in your browser',
+    title: 'What Destaero keeps in your browser',
     summary: 'Your recent searches, your currency and, when you sign in, your session.',
     keywords: ['cookies', 'privacy', 'recent searches', 'data', 'browser', 'clear'],
     body: [

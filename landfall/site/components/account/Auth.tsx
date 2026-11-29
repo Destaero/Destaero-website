@@ -35,7 +35,7 @@ const PHOTOS = {
 
 /* the server's answers in the pages' words */
 const TOO_MANY = 'Too many attempts. Wait a few minutes, then try again or reset your password.';
-const NETWORK = 'We couldn’t reach Landfall just now. Check your connection and try again.';
+const NETWORK = 'We couldn’t reach Destaero just now. Check your connection and try again.';
 const WEAK = 'Choose a stronger password: longer, and not a common word or phrase.';
 const generic = (e: ApiError) => (e.code === 'network' ? NETWORK : e.code === 'too_many_requests' ? TOO_MANY : 'Something went wrong on our side. Try again in a moment.');
 /* validation_failed { fields: [{ path, message }] } -> the paths that failed */

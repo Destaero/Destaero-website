@@ -1,0 +1,30 @@
+/* =====================================================================
+   Landfall (working name, a placeholder): Seasonal themes, the staff page
+   (app/seasons/page.tsx). A reading page: the theme list with each
+   theme's drawing on a band-coloured swatch (the drawings are made for
+   dark grounds), and the year's calendar as plain rows.
+   Each list row carries its own data-season, so its swatch shows that
+   theme's colours whatever theme the page itself is in (the token blocks
+   in tokens.css match the attribute on any element).
+   ===================================================================== */
+.x-seasons code { padding: .1rem .5rem; border-radius: .4rem; background: var(--c-shade); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; }
+.x-seasons__list { display: grid; gap: var(--s-2); }
+.x-seasons__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4) var(--s-3) var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.x-seasons__swatch { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; border-radius: var(--r-inner); background: var(--c-band); }
+.x-seasons__swatch .a-season { width: 2.4rem; height: 2.4rem; }
+.x-seasons__text { display: grid; gap: .2rem; min-width: 0; }
+.x-seasons__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-weight: var(--fw-strong); }
+.x-seasons__live { padding: .3rem .8rem; border-radius: .6rem; background: var(--c-land-tint); color: var(--c-land-deep); font-size: var(--t-micro); font-weight: var(--fw-strong); letter-spacing: .01em; }
+.x-seasons__words { color: var(--c-muted); font-size: var(--t-small); line-height: 1.45; }
+.x-seasons__go { display: inline-flex; align-items: center; min-height: 4.4rem; }
+.x-seasons__cal { display: grid; border-top: 1px solid var(--c-line); }
+.x-seasons__cal li { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--s-4); padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--c-line); }
+.x-seasons__cal li.is-today { background: var(--c-tint); font-weight: var(--fw-strong); }
+.x-seasons__dates { color: var(--c-muted); }
+.x-seasons__cal li.is-today .x-seasons__dates { color: var(--c-ink); }
+@media (max-width: 640px) {
+  .x-seasons__item { grid-template-columns: auto minmax(0, 1fr); }
+  .x-seasons__go { grid-column: 2; min-height: 4rem; }
+  .x-seasons__cal li { grid-template-columns: 12rem minmax(0, 1fr); gap: var(--s-3); }
+}
+.x-seasons__cal li.-none > span:last-child { color: var(--c-muted); }

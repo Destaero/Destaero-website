@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
+  <!-- Destaero tab icon, Wing pin (round 8). Fills the square, with a bigger hole and dot. A favicon is its own document and cannot read the site's tokens, so the palette is written here; in a dark browser the navy turns white and the cyan bright cyan. -->
+  <style>.k{fill:#0E2357}.l{fill:#0A8DB8}.a{fill:#1A5FD6}@media (prefers-color-scheme:dark){.k{fill:#FFFFFF}.l{fill:#4CCFF2}}</style>
+  <path class="k" d="M35.86 47C26.09 41.13 13.11 32.18 9.73 18.62A14.19 14.19 0 0 1 37.26 11.76C39.34 20.1 39.39 32.27 35.86 47ZM15.76 15.19A7.74 7.74 0 1 0 31.23 15.19A7.74 7.74 0 1 0 15.76 15.19Z" fill-rule="evenodd"/>
+  <path class="l" d="M18.77 15.19A4.73 4.73 0 1 0 28.22 15.19A4.73 4.73 0 1 0 18.77 15.19Z"/>
+</svg>

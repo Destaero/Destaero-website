@@ -1,5 +1,8 @@
 /* =====================================================================
-   Landfall logo: the mark plus the wordmark, as one home link.
+   Destaero logo: the mark plus the wordmark, as one home link.
+   Round 8 (2026-11-29): the site is now Destaero. Varun saw five
+   concepts (design/logo-r8/) and kept Glidepath ("use the current logo
+   only"), now with the word "destaero". The footer shows no logo.
    Logo v3, round 6 (Varun: "use the logo glidepath here, I like that one
    better"): Glidepath, concept 6 of design/logo-r5b, refined in
    design/logo-r6/ (README there). A bold descent arc sweeps down out of
@@ -37,9 +40,9 @@ export function LogoMark({ className = 'a-logo__mark' }: { className?: string })
 
 export default function Logo({ className = '', onClick }: { className?: string; onClick?: () => void }) {
   return (
-    <Link prefetch={false} className={`a-logo${className ? ` ${className}` : ''}`} href="/" aria-label="Landfall, home" onClick={onClick}>
+    <Link prefetch={false} className={`a-logo${className ? ` ${className}` : ''}`} href="/" aria-label="Destaero, home" onClick={onClick}>
       <LogoMark />
-      <span className="a-logo__word">landfall</span>
+      <span className="a-logo__word">destaero</span>
     </Link>
   );
 }

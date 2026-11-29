@@ -309,7 +309,7 @@
 
 /* ===== 9.3 Promo banner: one navy band under the hero ===== */
 .o-promo { padding-top: 4rem; scroll-margin-top: calc(var(--h-nav) + var(--h-compact) + 1.6rem); }
-.m-promo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding: 2rem; border-radius: 1.6rem; background: var(--c-navy); color: var(--c-on-dark); }
+.m-promo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding: 2rem; border-radius: 1.6rem; background: var(--c-promo); color: var(--c-on-dark); } /* --c-promo: navy, or the Black Friday theme's near-black (tokens.css) */
 .m-promo__text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .m-promo__chip { display: inline-flex; align-items: center; gap: .6rem; height: 2.4rem; padding: 0 .8rem; border-radius: .6rem; background: var(--c-accent-bright); color: var(--c-ink); }
 .m-promo__chip .a-svg { width: 1.4rem; height: 1.4rem; }
@@ -324,7 +324,7 @@
 .m-promo .a-route { color: var(--c-on-dark); }
 .m-promo .a-route__code { font-size: var(--t-rank); font-weight: var(--fw-strong); }
 .m-promo .a-route__line { stroke: rgba(255, 255, 255, .4); }
-.m-promo .a-route__end { fill: var(--c-navy); stroke: var(--c-on-dark); }
+.m-promo .a-route__end { fill: var(--c-promo); stroke: var(--c-on-dark); }
 .m-promo .a-route__end.-to { fill: var(--c-accent-bright); stroke: var(--c-accent-bright); }
 .m-promo .a-route__plane { color: var(--c-on-dark); }
 /* the plane waits until 40% of the band is in view (Promo.tsx adds is-go), then crosses once */

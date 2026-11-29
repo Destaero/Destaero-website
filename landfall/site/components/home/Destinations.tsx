@@ -21,6 +21,7 @@ import { airportByCode, cityById, getSearch, setSearch, type Tab } from '@/compo
 import { ModeSwap, useMode } from '@/components/home/Mode';
 import { useMoney } from '@/components/chrome/Currency';
 import { SavePlace } from '@/components/ui/SaveButton';
+import { useSeason } from '@/components/chrome/Season';
 
 type Props = { stays: Record<string, { slug: string; from: number | null }>; staysOpen?: boolean };
 /* the mosaic: two large, then three */
@@ -32,6 +33,9 @@ export default function Destinations({ stays, staysOpen = true }: Props) {
   const mode = useMode();
   const m = useMoney();
   const say = (n: number) => m.label(n * 100, true);
+  /* the seasonal layer (lib/seasons.ts): a short opening sentence on the sub-line, when the theme has one */
+  const lead = useSeason()?.trending;
+  const opening = lead ? `${lead} ` : '';
   function pick(e: React.MouseEvent, code: string) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const to = airportByCode(code);
@@ -88,12 +92,12 @@ export default function Destinations({ stays, staysOpen = true }: Props) {
         <ModeSwap
           flights={<>
             <SectionHead split id="dest-title-flights" titleClass="o-dest__title" title="Trending destinations"
-              sub="Pick a city, then choose your dates." />
+              sub={`${opening}Pick a city, then choose your dates.`} />
             {grid('flights')}
           </>}
           hotels={<>
             <SectionHead split id="dest-title-hotels" titleClass="o-dest__title" title="Trending destinations"
-              sub="Cities travelers search for stays. Pick one, then choose your dates." />
+              sub={`${opening}${lead ? 'Pick a city, then choose your dates.' : 'Cities travelers search for stays. Pick one, then choose your dates.'}`} />
             {grid('hotels')}
           </>}
         />

@@ -30,7 +30,7 @@ import { homeData } from '@/lib/mock/home';
 import { staysOpen as staysBookable, supplyMode } from '@/server/env';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Landfall | Flights and stays, priced up front' },
+  title: { absolute: 'Destaero | Flights and stays, priced up front' },
   description: 'Search flights and stays, compare every option by the total you’ll pay, and check out by card through Stripe.'
 };
 

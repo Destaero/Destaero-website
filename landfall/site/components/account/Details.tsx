@@ -52,7 +52,7 @@ export type SaveDetails = (patch: Record<string, unknown>) => Promise<ApiError |
 /* ---------- shared bits ---------- */
 type Errs = Record<string, string>;
 const TOO_MANY = 'Too many changes in a short time. Wait a few minutes, then try again.';
-export const failed = (e: ApiError) => (e.code === 'network' ? 'We couldn’t reach Landfall just now. Check your connection and try again.' : e.code === 'too_many_requests' ? TOO_MANY : 'Something went wrong on our side. Try again in a moment.');
+export const failed = (e: ApiError) => (e.code === 'network' ? 'We couldn’t reach Destaero just now. Check your connection and try again.' : e.code === 'too_many_requests' ? TOO_MANY : 'Something went wrong on our side. Try again in a moment.');
 const fieldsOf = (e: ApiError) => new Set(((e.fields as { path: string }[] | undefined) ?? []).map((f) => f.path));
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

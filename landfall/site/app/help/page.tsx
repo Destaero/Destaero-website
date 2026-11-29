@@ -23,7 +23,7 @@ import { staysOpen } from '@/server/env';
 
 export const metadata: Metadata = {
   title: 'Help Center',
-  description: 'Answers about booking flights and stays, payments, changes, refunds and your trips on Landfall.'
+  description: 'Answers about booking flights and stays, payments, changes, refunds and your trips on Destaero.'
 };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

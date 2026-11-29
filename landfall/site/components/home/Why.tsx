@@ -58,7 +58,7 @@ export default function Why({ staysOpen = true }: { staysOpen?: boolean }) {
   return (
     <section className="o-sec o-why" id="why" aria-labelledby="why-title">
       <div className="l-container">
-        <SectionHead id="why-title" title="Why book with Landfall?" />
+        <SectionHead id="why-title" title="Why book with Destaero?" />
         <div className="m-why">
           {photo && <Photo name={photo.name} alt="" fx={photo.fx} fy={photo.fy} className="m-why__photo" sizes="(min-width: 1025px) 500px, 100vw" />}
           <ModeSwap className="m-why__swap" flights={<List mode="flights" />} hotels={<List mode={staysOpen ? 'hotels' : 'flights'} />} />

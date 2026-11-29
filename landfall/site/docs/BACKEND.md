@@ -1,6 +1,6 @@
-# Landfall backend
+# Destaero backend
 
-How the booking platform works behind the Landfall pages: what runs where, how a booking moves from search to confirmation, how it is secured, and how to operate it. Setup steps (accounts, keys) are in [SETUP.md](SETUP.md).
+How the booking platform works behind the Destaero pages: what runs where, how a booking moves from search to confirmation, how it is secured, and how to operate it. Setup steps (accounts, keys) are in [SETUP.md](SETUP.md).
 
 ## Stack
 

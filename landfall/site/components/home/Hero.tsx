@@ -23,6 +23,7 @@ import Icon from '@/components/ui/Icon';
 import Photo from '@/components/ui/Photo';
 import SearchCard from '@/components/search/SearchCard';
 import { useMoney } from '@/components/chrome/Currency';
+import { HeroDecor } from '@/components/season/Decor';
 import { airportByCode, cityById, getSearch, setSearch, useSearch, type Tab } from '@/components/search/store';
 
 const SLIDE_MS = 6500;   /* --d-slide */
@@ -215,6 +216,10 @@ export default function Hero({ stays = {}, staysOpen = true }: Props) {
           ))}
         </div>
         <div className="o-hero__scrim" aria-hidden="true" />
+        {/* the seasonal layer (components/season/Decor.tsx): lights from the top edge, snow, the drift at the foot; over
+            the photo, under the text. The search card carries none of it, and there is no pause button here (round 8:
+            Pause animations is in the footer) */}
+        <HeroDecor />
       </div>
 
       <div className="o-hero__inner">

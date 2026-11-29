@@ -1,0 +1,142 @@
+/* =====================================================================
+   Destaero: the seasonal layer's look
+   Every seasonal decoration's style and motion, keyed by data-season on
+   <html> (the server writes it from lib/seasons.ts on each visit; most
+   days there is none). What each theme adds, and the rules every theme
+   keeps: components/season/spec.ts.
+   Rules the layer keeps:
+   - It dresses the page around the booking parts and never recolours a
+     button, a price, a link, a field or an error. The colours below are
+     the themes' own (the named exception in tokens.css, "Seasonal
+     themes"), and they stay inside drawings, the promo band and its tag.
+   - Everything is pointer-events: none and aria-hidden, except the promo
+     tag's words and the footer's Pause animations.
+   - Motion: the bulbs twinkle (every fourth blinks off and on, never
+     faster than once in 3s), lanterns and filaments glow softly, snow,
+     petals, leaves and confetti fall, fireworks burst (Fireworks.tsx),
+     canes, stockings and the swing tag sway, glints twinkle on the drift.
+     All of it stops when the visitor presses Pause animations in the
+     footer (data-season-motion="still") and for anyone whose device asks
+     for reduced motion.
+   The still art on Christmas's cards and panels is in public/season/,
+   written by tools/season-art.mjs.
+   ===================================================================== */
+
+/* ---- shared ---- */
+.lf-season { pointer-events: none; }
+.lf-particles { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.lf-wire { fill: none; stroke-linecap: round; }
+.lf-swag svg { display: block; overflow: visible; }
+.a-season { flex: none; width: 1.6rem; height: 1.6rem; color: var(--c-season); }
+.a-season.-cane { width: auto; height: 2rem; }
+
+/* ---- the hero: over the photo and its scrim, under the headline and the search card ---- */
+.lf-hero { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+/* the garland or the tag: one SVG the size of the hero, drawn from the measured header, headline and card (Garland.tsx) */
+.lf-garland { position: absolute; inset: 0; }
+.lf-garland svg { display: block; overflow: visible; }
+/* below 1025 a strand hangs between the header and the headline, so the headline moves down a little */
+@media (max-width: 1024px) {
+  :root[data-season="christmas"] .o-hero__inner, :root[data-season="spring"] .o-hero__inner, :root[data-season="autumn"] .o-hero__inner { padding-top: calc(var(--h-nav) + 5.6rem); }
+}
+
+/* the snowdrift at the hero's foot (Decor.tsx, Drift) */
+.lf-drift { position: absolute; left: 0; right: 0; bottom: -1px; }
+.lf-drift svg { display: block; }
+.lf-glint { transform-box: fill-box; transform-origin: center; animation: lf-glint var(--d, 3s) ease-in-out var(--w, 0s) infinite; }
+@keyframes lf-glint { 0%, 60%, 100% { opacity: 0; transform: scale(.4); } 75% { opacity: 1; transform: scale(1); } }
+
+/* ---- garland motion ---- */
+.lf-bulb__glow { animation: lf-glow var(--d, 3s) ease-in-out var(--w, 0s) infinite; }
+.lf-bulb__dim { opacity: 0; animation: lf-dim var(--d, 3s) ease-in-out var(--w, 0s) infinite; }
+.lf-bulb.-blink .lf-bulb__glow { animation: lf-blink-glow calc(var(--d, 3s) * 1.6) linear var(--w, 0s) infinite; }
+.lf-bulb.-blink .lf-bulb__dim { animation: lf-blink-dim calc(var(--d, 3s) * 1.6) linear var(--w, 0s) infinite; }
+@keyframes lf-glow { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes lf-dim { 0%, 100% { opacity: 0; } 50% { opacity: .42; } }
+@keyframes lf-blink-glow { 0%, 44% { opacity: 1; } 47%, 66% { opacity: 0; } 69%, 100% { opacity: 1; } }
+@keyframes lf-blink-dim { 0%, 44% { opacity: 0; } 47%, 66% { opacity: .66; } 69%, 100% { opacity: 0; } }
+/* spring's lanterns and fall's filaments: a soft, slow breathing of their light, never a blink */
+.lf-lantern__glow { animation: lf-breathe var(--d, 5s) ease-in-out var(--w, 0s) infinite alternate; }
+.lf-edison__glow, .lf-edison__fil { animation: lf-breathe var(--d, 4s) ease-in-out var(--w, 0s) infinite alternate; }
+@keyframes lf-breathe { from { opacity: .72; } to { opacity: 1; } }
+/* a thing hung by its top (a cane, a stocking) swings about the point it hangs from */
+.lf-sway { transform-box: fill-box; transform-origin: 50% 0; animation: lf-sway var(--d, 4s) ease-in-out var(--w, 0s) infinite alternate; }
+.lf-sway.-small, .lf-sway.-slow { animation-name: lf-sway-s; }
+@keyframes lf-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes lf-sway-s { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+/* ---- Black Friday: the swing tag (Art.tsx, SwingTag) ----
+   It swings a little on its long string, about the string's top, and turns slowly on it (narrowing as it turns
+   edge-on). The words are live Graphik, in px because they sit inside the SVG's own units. */
+.lf-swing { transform-box: view-box; animation: lf-swing var(--d, 7s) ease-in-out var(--w, 0s) infinite alternate; }
+@keyframes lf-swing { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
+.lf-swing__turn { transform-box: view-box; transform-origin: 0 0; animation: lf-turn 9s ease-in-out infinite alternate; }
+@keyframes lf-turn { 0%, 30% { transform: scaleX(1); } 100% { transform: scaleX(.86); } }
+.lf-swing__big { font-family: var(--f-ui); font-size: 19px; font-weight: 600; letter-spacing: .1em; fill: #FFFFFF; }
+.lf-swing__small { font-family: var(--f-ui); font-size: 8.5px; font-weight: 500; letter-spacing: .16em; fill: rgba(255, 255, 255, .78); }
+.lf-swing__tiny { font-family: var(--f-ui); font-size: 6.5px; font-weight: 600; letter-spacing: .32em; fill: rgba(255, 255, 255, .55); }
+
+/* ---- Christmas only: hints that settle along the foot of the destination cards' photos, under nothing a visitor reads:
+   a line of settled snow, and frost creeping in from the two lower corners ---- */
+:root[data-season="christmas"] .m-tdest::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url("/season/sill.svg"), url("/season/frost-bl.svg"), url("/season/frost-br.svg");
+  background-repeat: repeat-x, no-repeat, no-repeat;
+  background-position: 0 100%, 0 100%, 100% 100%;
+  background-size: 24rem 1.9rem, auto 58%, auto 44%;
+}
+:root[data-season="christmas"] .o-tdest > li:nth-child(2n) .m-tdest::before { background-position: -9rem 100%, 0 100%, 100% 100%; background-size: 24rem 1.6rem, auto 44%, auto 56%; }
+:root[data-season="christmas"] .o-tdest > li:nth-child(3n) .m-tdest::before { background-position: -15rem 100%, 0 100%, 100% 100%; background-size: 24rem 2.1rem, auto 52%, auto 38%; }
+/* the lead deal: a red satin ribbon and bow across its top right corner (its words sit bottom left) */
+:root[data-season="christmas"] .o-deals__banners .m-banner.-big::after { content: ""; position: absolute; top: 0; right: 0; z-index: 2; width: 17rem; height: 17rem; background: url("/season/ribbon.svg") 100% 0 / contain no-repeat; pointer-events: none; }
+@media (max-width: 640px) { :root[data-season="christmas"] .o-deals__banners .m-banner.-big::after { width: 12.8rem; height: 12.8rem; } }
+/* the Recommended panel: a few faint snowflakes in its top right, behind the rail */
+:root[data-season="christmas"] .o-reco { background-image: url("/season/flakes.svg"); background-repeat: no-repeat; background-position: right 13rem top 1.2rem; background-size: 38rem auto; }
+@media (max-width: 1024px) { :root[data-season="christmas"] .o-reco { background-position: right 1.6rem top .8rem; background-size: 26rem auto; } }
+
+/* ---- the promo band: its colour (--c-promo, tokens.css), something falling inside, holly on the corner, the tag ---- */
+:root[data-season] .m-promo { position: relative; }
+:root[data-season] .m-promo > .m-promo__text, :root[data-season] .m-promo > .m-promo__art, :root[data-season] .m-promo > .m-promo__cta { position: relative; z-index: 1; }
+/* inside the band, behind its words: snow, petals, leaves or confetti, and Christmas's drift along its foot, clipped
+   to its rounded corners */
+.lf-promo__sky { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; }
+.lf-promo__drift { position: absolute; left: 0; right: 0; bottom: -1px; display: block; }
+.lf-promo__drift svg { display: block; }
+@media (max-width: 640px) { .lf-promo__drift { display: none; } }
+.lf-promo { position: absolute; inset: 0; z-index: 2; }
+.lf-promo__sprig { position: absolute; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); }
+.lf-promo__sprig.-holly { top: -2.6rem; left: -1.8rem; width: 7.2rem; }
+/* Black Friday: a soft sheen across the black, like a gloss card */
+:root[data-season="black-friday"] .m-promo { background: linear-gradient(112deg, #0A0C12 0%, #0A0C12 48%, #1A1D26 62%, #0A0C12 78%, #0A0C12 100%); }
+/* the tag: half over the band's top edge, top right, tied on with a string */
+.lf-tag { position: absolute; z-index: 3; top: -1.8rem; right: 2.8rem; transform: rotate(-5deg); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); pointer-events: none; }
+.lf-tag::before { content: ""; position: absolute; top: 50%; left: 1.7rem; width: 3.4rem; height: 2px; border-radius: 2px; background: var(--lf-tag-string, #FFFFFF); transform-origin: 0 50%; transform: rotate(-142deg); }
+.lf-tag__in { display: inline-flex; align-items: center; height: 3.6rem; padding: 0 1.8rem 0 3rem; background: var(--lf-tag-bg, #FFFFFF); color: var(--lf-tag-ink, var(--c-ink)); font-size: 1.5rem; font-weight: var(--fw-strong); letter-spacing: .01em; white-space: nowrap; clip-path: polygon(1.4rem 0, 100% 0, 100% 100%, 1.4rem 100%, 0 50%); -webkit-mask: radial-gradient(circle at 1.8rem 50%, transparent .4rem, #000 .46rem); mask: radial-gradient(circle at 1.8rem 50%, transparent .4rem, #000 .46rem); }
+@media (max-width: 640px) { .lf-tag { right: 1.6rem; } .lf-tag__in { height: 3.2rem; font-size: 1.4rem; } }
+:root[data-season="black-friday"] { --lf-tag-bg: #FFFFFF; --lf-tag-ink: #0A0C12; --lf-tag-string: #FFFFFF; }
+:root[data-season="christmas"] { --lf-tag-bg: #FFFFFF; --lf-tag-ink: #B3121F; --lf-tag-string: #E0313B; }
+:root[data-season="new-year"] { --lf-tag-bg: #FFD978; --lf-tag-ink: #2A1D00; --lf-tag-string: #FFE7A3; }
+:root[data-season="spring"] { --lf-tag-bg: #FFE3EC; --lf-tag-ink: #8A1C45; --lf-tag-string: #F4A6BF; }
+:root[data-season="autumn"] { --lf-tag-bg: #F6E3C8; --lf-tag-ink: #6B2414; --lf-tag-string: #E8833A; }
+
+/* ---- the band above the footer: a garland along its top, particles or fireworks behind the question ---- */
+.lf-band { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.o-prefooter > .l-container { position: relative; z-index: 1; }
+.lf-band__swag { position: absolute; top: 0; left: 0; right: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+:root[data-season="spring"] .o-prefooter, :root[data-season="autumn"] .o-prefooter { padding-top: calc(var(--s-band) + 2.4rem); }
+:root[data-season="christmas"] .o-prefooter { padding-top: calc(var(--s-band) + 4.4rem); }
+@media (max-width: 640px) {
+  :root[data-season="spring"] .o-prefooter, :root[data-season="autumn"] .o-prefooter { padding-top: 10.4rem; }
+  :root[data-season="christmas"] .o-prefooter { padding-top: 14rem; }
+}
+
+/* ---- the footer's last line: the theme's sign-off and Pause animations ---- */
+.o-footer__season { display: inline-flex; align-items: center; gap: .8rem; color: var(--c-on-dark); }
+.o-footer__legal .lf-still { color: inherit; font: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: .3rem; }
+@media (hover: hover) and (any-pointer: fine) { .o-footer__legal .lf-still:hover { color: var(--c-on-dark); text-decoration-color: currentColor; } }
+
+/* ---- stillness: the visitor's Pause animations, and reduced motion ---- */
+:root[data-season-motion="still"] .lf-season, :root[data-season-motion="still"] .lf-season * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .lf-season, .lf-season * { animation: none !important; }
+}

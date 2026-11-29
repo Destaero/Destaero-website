@@ -248,6 +248,39 @@
   --d-tabline: 180ms;        /* r5 polish: tab indicators (search card underline, flight sort line and dot), quick and crisp (with --ease-snap) */
   --ease-snap: cubic-bezier(.2, .8, .2, 1);  /* r5 polish: strong ease-out for tab indicators, no overshoot */
   --z-header-open: 120;      /* header while a dropdown is open: above the compact bar (110) */
+
+  /* ---- The seasonal layer (lib/seasons.ts): defaults when no theme is on ---- */
+  --c-season: var(--c-accent-bright); /* the colour of a theme's one small drawing, always on a dark ground; decorative, never text */
+  --c-promo: var(--c-navy);           /* the home promo band's fill */
+}
+
+/* ---- Seasonal themes: the theme's colours, set by data-season on <html> ----
+   The server writes data-season on <html> from the calendar in lib/seasons.ts on every visit, so a theme starts
+   and ends on its day (the selector is the bare attribute, so the staff page can show each theme on its own row).
+   --c-promo is the home promo band's fill; --c-season colours each theme's small drawing (the footer line, the
+   staff page). The decorations themselves (lights, lanterns, fireworks, snow, the tags) are styled in
+   app/styles/season.css.
+   Named exception to the blue and cyan rule above (Varun, 2026-11-27: "red and green and white", lights,
+   candy canes, stockings, snowfall, "integrate it in the design itself"): each theme decorates in its own
+   colours, red, green and white at Christmas, gold at New Year, pastels in spring, ambers in fall, black and
+   white for Black Friday. Those colours stay inside the decorations, the promo band and its tag: never on a
+   button, a price, a link, a field or an error. tools/colours.js lists them as "season". */
+[data-season="black-friday"] {
+  --c-season: #FFFFFF;
+  --c-promo: #0A0C12;        /* near-black for the week. White on it 19.5:1, on-dark-muted 12.0:1 */
+}
+[data-season="christmas"] {
+  --c-season: #86DDA8;
+  --c-promo: #0C3A2C;        /* pine green. White on it 12.6:1, on-dark-muted 8.4:1 */
+}
+[data-season="new-year"] {
+  --c-season: #FFD27A;
+  --c-promo: #0B1235;        /* midnight. White on it 18.3:1, on-dark-muted 11.2:1 */
+}
+[data-season="spring"] { --c-season: #F6BDCB; }
+[data-season="autumn"] {
+  --c-season: #E8833A;
+  --c-promo: #3A1E1A;        /* chestnut. White on it 15.4:1, on-dark-muted 10.2:1 */
 }
 
 /* round 5: the header and the search tab row are shorter on smaller screens (refine-r5.md 5.3, 6.2) */

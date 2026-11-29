@@ -16,7 +16,7 @@ import { articleBySlug } from '@/lib/help/content';
 
 export const metadata: Metadata = {
   title: 'Contact us',
-  description: 'Call or email Landfall about a booking, a payment or anything else on the site. Have your booking reference ready.'
+  description: 'Call or email Destaero about a booking, a payment or anything else on the site. Have your booking reference ready.'
 };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

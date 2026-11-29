@@ -32,6 +32,11 @@ for (const dir of dirs) { const full = path.join(root, dir); if (!fs.existsSync(
   lines.forEach((ln, i) => {
     if (/data-palette="harbour"\]\s*\{/.test(ln)) { inHarbour = true; depth = 0; }
     const harbourLine = inHarbour || /^\s*harbour\s*:/.test(ln);
+    // the seasonal layer's named exception (tokens.css, "Seasonal themes"): its stylesheet, its drawings (React and
+    // the still art in public/season), the staff page, and the --c-season and --c-promo tokens under data-season
+    const rel = path.relative(root, f).split(path.sep).join('/');
+    const seasonFile = /(^|\/)app\/styles\/seasons?\.css$/.test(rel) || /(^|\/)components\/season\//.test(rel) || /(^|\/)app\/seasons\//.test(rel) || /(^|\/)public\/season\//.test(rel);
+    const seasonLine = seasonFile || /data-season="[a-z-]+"\]/.test(ln) || (/^\s*--c-(season|promo)(-[a-z]+)?\s*:/.test(ln) && /tokens\.css$/.test(f));
     const found = [];
     for (const m of ln.matchAll(/(?<![&\w])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g)) { if (/^[0-9]+$/.test(m[1]) && m[1].length === 3 && !/(fill|color|background|stroke|#\w{3}\b\s*[;,'"])/i.test(ln)) continue; found.push([m[0], hexToRgb(m[0])]); }
     for (const m of ln.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)) found.push([m[0] + ')', [+m[1], +m[2], +m[3]]]);
@@ -46,6 +51,7 @@ for (const dir of dirs) { const full = path.join(root, dir); if (!fs.existsSync(
       if (label !== 'ok') {
         if (ERROR.has(lit.toUpperCase())) label = 'error';
         else if (harbourLine) label = 'harbour';
+        else if (seasonLine) label = 'season';
         else if (/aria-label="(Visa|Mastercard)"/.test(rawLines[i])) label = 'mark';
       }
       rows.push({ file: path.relative(root, f).split(path.sep).join('/'), line: i + 1, lit, h, s, l, label });
@@ -56,4 +62,4 @@ for (const dir of dirs) { const full = path.join(root, dir); if (!fs.existsSync(
 const show = warmOnly ? rows.filter(r => r.label !== 'ok') : rows;
 for (const r of show) console.log(`${r.label.padEnd(8)}\t${r.file}:${r.line}\t${r.lit}\th${r.h} s${r.s} l${r.l}`);
 const count = k => rows.filter(r => r.label === k).length;
-console.log(`\n${rows.length} colour literals. WARM ${count('WARM')}, NONBLUE ${count('NONBLUE')}; allowed: error red ${count('error')}, harbour palette ${count('harbour')}, card marks ${count('mark')}; blue, cyan, navy or neutral ${count('ok')}.`);
+console.log(`\n${rows.length} colour literals. WARM ${count('WARM')}, NONBLUE ${count('NONBLUE')}; allowed: error red ${count('error')}, harbour palette ${count('harbour')}, seasonal hints ${count('season')}, card marks ${count('mark')}; blue, cyan, navy or neutral ${count('ok')}.`);

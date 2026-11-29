@@ -224,7 +224,7 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-# Landfall: on, so guest bookings only join an account whose owner proved the address.
+# Destaero: on, so guest bookings only join an account whose owner proved the address.
 enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
@@ -245,13 +245,13 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Landfall's templates: their links go to the app's /auth/confirm route (token_hash flow)
+# Destaero's templates: their links go to the app's /auth/confirm route (token_hash flow)
 [auth.email.template.confirmation]
-subject = "Confirm your Landfall account"
+subject = "Confirm your Destaero account"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Reset your Landfall password"
+subject = "Reset your Destaero password"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]

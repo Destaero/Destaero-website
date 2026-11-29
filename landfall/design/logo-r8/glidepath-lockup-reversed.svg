@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228.66 48" width="457.33" height="96">
+  <!-- Destaero lockup, Glidepath, for the hero photo and navy grounds (transparent: view it on navy). The word is live text in Graphik 600 (the licence covers live web text only: never convert it to outlines). Capitals, +0.14em, cap height centred on the mark. At header size: mark 36px tall, word 20px, gap 11px. -->
+  <g transform="translate(0 0)"><path d="M0 4.6A29 29 0 0 1 28.1 26.43L20.42 28.39A23.76 23.76 0 0 0 0 10Z" fill="#FFFFFF"/><path d="M30 30.4A9 9 0 0 1 48 30.4Z" fill="#1A5FD6"/><path d="M2.5 33H45.5A2.5 2.5 0 0 1 45.5 38H2.5A2.5 2.5 0 0 1 2.5 33ZM9.9 40.6H38.1A1.9 1.9 0 0 1 38.1 44.4H9.9A1.9 1.9 0 0 1 9.9 40.6Z" fill="#4CCFF2"/></g>
+  <text x="62.67" y="33" font-family="Graphik, 'Helvetica Neue', Arial, sans-serif" font-weight="600" font-size="26.67" letter-spacing="3.73" fill="#FFFFFF">DESTAERO</text>
+</svg>

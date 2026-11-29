@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import { SITE } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'Terms and conditions', description: 'The terms for booking flights and stays on Landfall.' };
+export const metadata: Metadata = { title: 'Terms and conditions', description: 'The terms for booking flights and stays on Destaero.' };
 
 export default function TermsPage() {
   return (
@@ -10,7 +10,7 @@ export default function TermsPage() {
       <article className="l-narrow x-read x-legal">
         <h1 className="t-page">Terms and conditions</h1>
         {/* CLIENT COPY REQUIRED: the terms, from the client or their lawyer. */}
-        <p className="x-legal__notice">The full terms for booking flights and stays come from Landfall.</p>
+        <p className="x-legal__notice">The full terms for booking flights and stays come from Destaero.</p>
         <p>Questions about them? Email <a className="a-link" href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
         {/* round 3, Developer A: the footer's "Price display" link lands here (round3-spec.md A12); the line is the footer's price disclosure */}
         <h2 className="t-h3" id="prices">Price display</h2>

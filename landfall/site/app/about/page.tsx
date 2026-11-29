@@ -12,7 +12,7 @@ import { staysOpen } from '@/server/env';
 
 export const metadata: Metadata = {
   title: 'About us',
-  description: 'Landfall is a place to search, book and keep flights and stays, with every price shown as a full total and card payments by Stripe.'
+  description: 'Destaero is a place to search, book and keep flights and stays, with every price shown as a full total and card payments by Stripe.'
 };
 
 export default function AboutPage() {
@@ -24,11 +24,11 @@ export default function AboutPage() {
         <Photo name="pages/wing-over-mountains" priority alt="An airliner's wing over green mountain ridges, white clouds in a blue sky above" sizes="(min-width: 1312px) 1248px, 94vw" className="x-banner" fx={50} fy={50} />
       </div>
       <article className="l-narrow x-read">
-        <h1 className="t-display t-h1">About Landfall</h1>
+        <h1 className="t-display t-h1">About Destaero</h1>
         <p className="t-lead">Search, book and keep your flights and stays in one place.</p>
         {/* CLIENT COPY REQUIRED: the company story, in the client's own words, replaces this interim body (scope facts only). */}
         <h2 className="t-section">What you can book</h2>
-        <p>{open ? 'Flights and stays: hotels, apartments and more.' : 'Flights today, and stays (hotels, apartments and more) once they open on Landfall.'} Search flights by where you’re leaving from, where you’re going, your dates, how many people are traveling and the cabin you want. Search stays by city, dates, guests and rooms. Results show the total price, and you can filter and sort them until the right one is at the top.</p>
+        <p>{open ? 'Flights and stays: hotels, apartments and more.' : 'Flights today, and stays (hotels, apartments and more) once they open on Destaero.'} Search flights by where you’re leaving from, where you’re going, your dates, how many people are traveling and the cabin you want. Search stays by city, dates, guests and rooms. Results show the total price, and you can filter and sort them until the right one is at the top.</p>
         <h2 className="t-section">How booking works</h2>
         <p>Choose a flight and fare, or a stay and room, and add the travelers’ details. Just before you pay, we check the price and availability again with the airline or property, so you book what’s really there. You pay by card through Stripe. Your confirmation, booking reference and itinerary come to you by email.</p>
         <h2 className="t-section">Your trips, in one place</h2>

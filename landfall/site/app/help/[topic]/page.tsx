@@ -21,7 +21,7 @@ type Props = { params: Promise<{ topic: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = topicBySlug((await params).topic);
   if (!t) return { title: 'Help Center' };
-  return { title: `${t.title} | Help Center`, description: `${t.blurb}. Answers from the Landfall Help Center.` };
+  return { title: `${t.title} | Help Center`, description: `${t.blurb}. Answers from the Destaero Help Center.` };
 }
 
 export default async function HelpTopicPage({ params }: Props) {

@@ -1,13 +1,14 @@
 /* =====================================================================
-   travel-booking (Landfall, working name, a placeholder): site facts
+   travel-booking (Destaero): site facts
    The phone and email are the placeholders approved for the project
    (content/copy.md), shared with Overwing because they are not design.
-   "Landfall" is the concept's working name, used the way Overwing uses
-   its own; landfall/content/copy.md may rename it. Replace everything
-   here at once when the client sends a name, contacts and a domain.
+   The site's name is Destaero (Varun, 2026-11-29); "Landfall" was its
+   working name and stays as the code name (the landfall/ folder, CSS
+   classes, storage keys). Replace the contacts and the domain here at
+   once when the client sends them.
    ===================================================================== */
 export const SITE = {
-  name: 'Landfall',
+  name: 'Destaero',
   phone: '+1 (555) 010-0199',
   phoneHref: 'tel:+15550100199',
   email: 'hello@example.com',

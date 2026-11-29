@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
+  <!-- Destaero tab icon, Window seat (round 8). Wider window, frame 6 (2px at 16), bigger gaps, the same bank. A favicon is its own document and cannot read the site's tokens, so the palette is written here; in a dark browser the navy turns white and the cyan bright cyan. -->
+  <style>.k{fill:#0E2357}.l{fill:#0A8DB8}.a{fill:#1A5FD6}@media (prefers-color-scheme:dark){.k{fill:#FFFFFF}.l{fill:#4CCFF2}}</style>
+  <path class="k" d="M21 1H27A15 15 0 0 1 42 16V32A15 15 0 0 1 27 47H21A15 15 0 0 1 6 32V16A15 15 0 0 1 21 1ZM21 7H27A9 9 0 0 1 36 16V32A9 9 0 0 1 27 41H21A9 9 0 0 1 12 32V16A9 9 0 0 1 21 7Z" fill-rule="evenodd"/>
+  <path class="l" d="M15 21.5L33 30.5V32A6 6 0 0 1 27 38H21A6 6 0 0 1 15 32Z"/>
+</svg>

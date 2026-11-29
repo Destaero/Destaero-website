@@ -396,7 +396,7 @@ export default function Results({ search, dated, typeOnly, open = true }: { sear
         )}
 
         {/* r4 fix: the supplier hasn't switched Stays on for this account, so a retry can't work */}
-        {state === 'soon' && panel('Stays are coming soon', 'You can’t book stays on Landfall yet. Flights are open now, and the price you see is what you pay.',
+        {state === 'soon' && panel('Stays are coming soon', 'You can’t book stays on Destaero yet. Flights are open now, and the price you see is what you pay.',
           (() => { const fl = flightsFor(city || undefined, dated ? search.checkin : undefined, dated ? search.checkout : undefined, search.adults); return <ButtonLink href={fl.href} onClick={() => setSearch({ tab: 'flights' })} arrow>{fl.label}</ButtonLink>; })())}
 
         {state === 'failed' && panel('We couldn’t check stays just now', 'Your search didn’t finish. Try again in a moment.',

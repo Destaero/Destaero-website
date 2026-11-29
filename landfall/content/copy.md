@@ -1,18 +1,18 @@
-# Copy: travel-booking, Landfall (working name, a placeholder)
-Copywriter, 2026-11-11. Written from logs/redesign-note.txt, brief.md (with "Client feedback, 2026-11-11"), landfall/design/design-spec.md, handover.md and choices.md, the prototype's working copy (landfall/prototype/index.html and global.js), build/handover.md's Copywriter items, and the shared deck content/copy.md. Organized by page, then by section, using Landfall's spec names. This deck wins over any working copy in the spec or the prototype.
+# Copy: travel-booking, Destaero
+Copywriter, 2026-11-11. Written from logs/redesign-note.txt, brief.md (with "Client feedback, 2026-11-11"), landfall/design/design-spec.md, handover.md and choices.md, the prototype's working copy (landfall/prototype/index.html and global.js), build/handover.md's Copywriter items, and the shared deck content/copy.md. Organized by page, then by section, using Destaero's spec names. This deck wins over any working copy in the spec or the prototype.
 
 ## Read this first
-- **This deck sits on top of content/copy.md.** "As content/copy.md, X" means: take section X of content/copy.md as written, apply the global swaps below, and change only the lines listed under it. Anything Landfall's spec has that content/copy.md doesn't is written out in full here.
+- **This deck sits on top of content/copy.md.** "As content/copy.md, X" means: take section X of content/copy.md as written, apply the global swaps below, and change only the lines listed under it. Anything Destaero's spec has that content/copy.md doesn't is written out in full here.
 - **Global swaps.** Apply these to every line borrowed from content/copy.md, including lib/mock, lib/text.ts and lib/emails.ts strings:
-  1. "Overwing" becomes "Landfall" everywhere: meta titles ("| Landfall"), the copyright strip, email sender name, subjects and bodies.
-  2. "Log in" becomes "Sign in", "Log out" becomes "Sign out", "Sign up" becomes "Create an account", and the same in lower case ("log in to save this booking" becomes "sign in to save this booking"; the toast "You've logged out" becomes "You've signed out"). Landfall's header, menu and profile say Sign in and Sign out (spec, Chrome and Account).
+  1. "Overwing" becomes "Destaero" everywhere: meta titles ("| Destaero"), the copyright strip, email sender name, subjects and bodies.
+  2. "Log in" becomes "Sign in", "Log out" becomes "Sign out", "Sign up" becomes "Create an account", and the same in lower case ("log in to save this booking" becomes "sign in to save this booking"; the toast "You've logged out" becomes "You've signed out"). Destaero's header, menu and profile say Sign in and Sign out (spec, Chrome and Account).
   3. "Bookings" as the name of a place becomes "My bookings" ("View in Bookings" becomes "View in My bookings"; "check Bookings or your email first" becomes "check My bookings or your email first"; "Go to Bookings" becomes "Go to My bookings"). Round 4 (2026-11-21, critic fix): the place is now **Trips**, to match the header. The page title is "Your trips"; in sentences it is "Trips" ("stays in Trips"), as a link "Trips" or "Go to your trips"; the error page says "check your trips or your email first". Every "My bookings" below now reads that way.
   4. Date ranges in the search card, the compact bar and the calendar hints keep both months: "Nov 20 to Nov 27", never "Nov 20 to 27" (choices.md 2a, so Dates never truncates). Longer forms ("Fri, Nov 20 to Fri, Nov 27") are unchanged.
   5. The price rule (spec, Price block): the total comes first, the unit price second, and "taxes and fees included" is always there. Any content/copy.md line that leads with the nightly price ("$186 a night, $744 total") turns round: "$744 total", then "$186 per night", then "taxes and fees included".
   6. The expiry line names a clock time: "Price valid until 10:42". The spec's working word "held" stays "valid": Duffel offers aren't held, they expire (content/copy.md, note 5).
   7. **Stays, not Hotels (round 4, design/refine-r4.md section 11).** The product is "Stays" in every visible line, accessible name, sr-only text, page title and email: "Hotels" becomes "Stays", "Search hotels" becomes "Search stays", "Hotels in Lisbon" becomes "Stays in Lisbon", "Flights and hotels" becomes "Flights and stays", "N hotels" becomes "N stays", "Hotel questions" becomes "Questions about stays", "Other hotels in Lisbon" becomes "Similar stays in Lisbon" (the built heading). In lines that serve every property type, "the hotel" becomes "the property" ("paid at the property", "Property confirmation", "Property phone", "date changes depend on the property"), and "hotel time" becomes "local time". "Hotel" stays only as a property type ("Hotels, apartments and more", the filter option "Hotel", "4-star hotel"), for one property whose type is hotel ("Ask the hotel", "The hotel may ask to see ID" on a hotel's own pages) and inside a property's name. URLs (/hotels), ?mode=hotels, #hotels and code names never change. "Stays" takes a capital only as a label or at the start of a sentence; avoid "stay" twice in one line. Section names below that point into content/copy.md ("Results (hotels)", "Hotel detail") are that deck's names and stay as they are.
-- **Placeholders.** Landfall is a working name; the wordmark, the phone +1 (555) 010-0199, the email hello@example.com, the market (English, USD, US spelling, 24-hour times), the London origin and every fare, flight, stay and booking are placeholders or mock data, exactly as in content/copy.md. Company details for the footer's trust row are not invented: the row says they will appear before real bookings (see Footer).
-- **Landfall's own language.** None of the other design's imagery carries over. Landfall's one idea in words is arriving: the city where it meets the water. It shows in two headlines (hero, pre-footer). Everything a visitor taps or reads to book stays plain.
+- **Placeholders.** The name is Destaero (Varun, 2026-11-29; "Landfall" was the working name). The wordmark, the phone +1 (555) 010-0199, the email hello@example.com, the market (English, USD, US spelling, 24-hour times), the London origin and every fare, flight, stay and booking are placeholders or mock data, exactly as in content/copy.md. Company details for the footer's trust row are not invented: the row says they will appear before real bookings (see Footer).
+- **Destaero's own language.** None of the other design's imagery carries over. Destaero's one idea in words is arriving: the city where it meets the water. It shows in two headlines (hero, pre-footer). Everything a visitor taps or reads to book stays plain.
 - **Round 5 (2026-11-22, design/refine-r5.md).** The lines below are updated to the built site in every section except Home (the home sections have their own round 5 owner). What changed across the site:
   1. One face, Graphik, for every line (the wordmark included). Headlines are sentence case at weight 600; no serif, no italics.
   2. Honesty: "Savings lines" compare a price with the usual fare for the same route, or the usual rate for the same room. The usual figures are fixed demo data, so no line may say "over the last 30 days", "lowest we've seen", "sale" or a percentage the data does not produce. No packages, bundles, car hire, membership, points or member prices anywhere.
@@ -27,7 +27,7 @@ Copywriter, 2026-11-11. Written from logs/redesign-note.txt, brief.md (with "Cli
 
 ## Header
 Round 5 (refine-r5.md section 5): one row on the content grid, every item 14/500, Sign in as plain text.
-- Logo: the Glidepath mark (round 6, design/logo-r6/), then the word "landfall" set in capitals by CSS (Graphik 600, +0.14em). Accessible name: "Landfall, home".
+- Logo: the Glidepath mark (round 6, design/logo-r6/), then the word "destaero" set in capitals by CSS (Graphik 600, +0.14em). Accessible name: "Destaero, home".
 - Left, nav (accessible name "Main"): "Shop travel" opens a dropdown (approved as it is):
   - Flights, "Every fare priced up front" (round 6; was "Every fare with taxes and fees included"); Stays, "The whole stay priced up front".
   - Trending destinations (/#destinations); Browse by property type (/?mode=hotels#property-types); Deals (/#deals); Popular searches (/#popular).
@@ -50,7 +50,7 @@ Round 5 (refine-r5.md section 5): one row on the content grid, every item 14/500
 - Accessible name: "Menu". Close button: "Close menu".
 - Group "Shop travel": Flights, "Every fare priced up front"; Stays, "The whole stay priced up front"; Trending destinations; Browse by property type; Deals; Popular searches.
 - Group "Your account" (copy pass; was "Trips"): Your trips, then two full-width pills "Sign in" (blue) and "Create an account" (outline). Signed in (round 6), the group shows what the header's account menu shows: the greeting with the initial and email, the next trip card, then rows with icons for Account, Trips, Saved, Travelers, Communications, Help Center and Sign out.
-- Group "Support": Help Center, Contact us, About Landfall (copy pass; was "About us", now the footer's name), Terms and conditions, Privacy policy.
+- Group "Support": Help Center, Contact us, About Destaero (copy pass; was "About us", now the footer's name), Terms and conditions, Privacy policy.
 - Group "Settings": the currency row, "Currency" over the flag and "USD, US dollar".
 
 ## Skip link
@@ -90,7 +90,7 @@ Row 3, link columns (round 5: the Help column points into the Help Center)
 - Book: Flights, Stays, Deals (copy pass; was "Deals this week", now the Shop travel name), Trending routes, Browse by property type.
 - Your account (copy pass; was "Your trips", which repeated its first link "Trips"): Trips, Profile, Sign in and Create an account (signed out only), Reset your password. Signed in, a "Sign out" button sits under the columns.
 - Help: Help Center (/help), Changes and cancellations (/help/changes/change-or-cancel), Payments (/help/payments), Questions about stays (/help/stays), Contact us (/contact). "How booking works" and "Flight questions" are gone: both now live in the Help Center.
-- Company: About Landfall.
+- Company: About Destaero.
 - Legal: Terms and conditions, Privacy policy, Price display, Cookies.
 
 Row 4, trust row
@@ -103,16 +103,16 @@ Row 4, trust row
 Row 5
 - Price note, round 5 (replaces the "over the last 30 days" line, which the data could not support): Prices include taxes and fees and are for all travelers or the whole stay unless a line says per traveler or per night. Savings lines compare a price with the usual fare for the same route, or the usual rate for the same room.
 - Currency note: Prices in other currencies are approximate, converted at the day’s rate from the European Central Bank or, for currencies it does not publish, from Currency API. You always pay in US dollars.
-- Demo notice: This is a demo build. Landfall is a working name, and the logo, photos, contact details, company details, flights, stays and prices are placeholders. No booking is real and no card is charged.
-- Flights-only demo notice: This is a demo build. Landfall is a working name, and the logo, photos, contact details, company details, flights and prices are placeholders. No booking is real and no card is charged.
-- Copyright: © 2026 Landfall
+- Demo notice: This is a demo build. The logo, photos, contact details, company details, flights, stays and prices are placeholders. No booking is real and no card is charged.
+- Flights-only demo notice: This is a demo build. The logo, photos, contact details, company details, flights and prices are placeholders. No booking is real and no card is charged.
+- Copyright: © 2026 Destaero
 - Credit: Created with love by Digital Heroes
 - Footer photo (the hero photo at 12%): decorative, alt="".
 
 ---
 
 # Home
-Meta title: Landfall | Flights and stays, priced up front
+Meta title: Destaero | Flights and stays, priced up front
 Meta description: Search flights and stays, compare every option by the total you’ll pay, and check out by card through Stripe.
 
 ## Hero
@@ -225,7 +225,7 @@ Round 6 (Varun: a more appealing headline, and no more "taxes and fees in every 
 - No "See all destinations" link: the mock data holds six cities.
 
 ## What happens when you book
-(Round 5: removed from home. Its steps live on the Help Center hub and its trust row became "Why book with Landfall?"; see "Round 5 home sections" below.)
+(Round 5: removed from home. Its steps live on the Help Center hub and its trust row became "Why book with Destaero?"; see "Round 5 home sections" below.)
 Three alternating rows, photo one side, text the other. Facts from the scope only.
 - Section headline (H2): What happens when you book
 
@@ -279,8 +279,8 @@ Every figure below is computed from lib/mock/home.ts (the demo catalogue's fixed
 - Tile name (Flights): "Lisbon, Portugal. Return from $412. Search flights from London to Lisbon."
 - Tile name (Stays): "Lisbon, Portugal. Search stays in Lisbon." (with "Stays from $84 a night." before the last sentence when stays can be booked)
 
-### Why book with Landfall?
-- Headline (H2): Why book with Landfall?
+### Why book with Destaero?
+- Headline (H2): Why book with Destaero?
 
 | # | Flights title | Flights line | Stays title | Stays line |
 |---|---|---|---|---|
@@ -362,7 +362,7 @@ As content/copy.md, Searching state, with these changes:
 As content/copy.md, Results, with these changes:
 - Meta title, H1, meta line, count: as content/copy.md.
 - Sort select, label "Sort by". Options: Best; Cheapest; Fastest; Earliest departure. Descriptions: as content/copy.md, plus "Earliest departure: first outbound flight of the day first".
-- No quick chips (Nonstop, Under 6 hours, Morning departures): Landfall's spec has none.
+- No quick chips (Nonstop, Under 6 hours, Morning departures): Destaero's spec has none.
 - No price note above the list: every row already says "taxes and fees included", so the note would repeat it.
 - Filter column groups: Stops, Airlines, Departure time, Duration, Price, as content/copy.md's Filter column (the spec lists all five).
 - 390: chips "Filters" ("Filters, 2" when two are set) and "Sort" ("Sort: Best"). Sheet titles "Filters" and "Sort by". Fixed footer: "Clear all" and "Show 86 flights" (filtered: "Show 24 flights"; none left: "No flights match", disabled).
@@ -400,7 +400,7 @@ No flights on the dates
 - Buttons: Change dates; Search nearby dates (searches one day either side of each date)
 - Photo above: the destination's photo, alt as Popular destinations.
 Filters hide everything: as content/copy.md.
-Search failed: as content/copy.md, Searching state, "Search failed" (heading "We couldn't reach the airlines just now", button "Try again"), in Landfall's panel.
+Search failed: as content/copy.md, Searching state, "Search failed" (heading "We couldn't reach the airlines just now", button "Try again"), in Destaero's panel.
 Sold out since the search: as content/copy.md.
 
 Fare went up (inline banner above the summary)
@@ -506,7 +506,7 @@ As content/copy.md, Checkout, with these changes:
 As content/copy.md, Payment failed. The panel sits at the top of the payment card and takes focus. Round 5: when the card was declined or the payment didn't go through, the panel ends with a link to the Help Center: Why payments fail (/help/payments/payment-didnt-go-through). (The spec's working "No money was taken" stays content/copy.md's "Nothing has been charged.")
 
 ## Confirmation
-Meta title: You're going to Lisbon | Landfall (noindex). Stays: You're staying at Casa Lanterna | Landfall (noindex).
+Meta title: You're going to Lisbon | Destaero (noindex). Stays: You're staying at Casa Lanterna | Destaero (noindex).
 
 Flights
 - Photo strip: the Lisbon destination photo, alt "Lisbon's hillside of pale houses and red roofs falling to the wide Tagus in late golden light".
@@ -558,7 +558,7 @@ As content/copy.md, Hotel detail, with these changes:
 - Grid chip and button: counts follow the photos sourced ("+5 photos"; "Open the photo gallery, 10 photos").
 - Description: four lines, then "Read more" (dialog "About Casa Lanterna").
 - Amenities (H3): first six, then the link "View all 12 amenities" (dialog "Amenities at Casa Lanterna").
-- When the stays supplier refuses (Stays not switched on), the page shows one card in place of the hotel (components/hotels/Unavailable.tsx): H1 "Stays are coming soon"; "You can’t book stays on Landfall yet. Flights are open now, and the price you see is what you pay." (round 6; was "..., with taxes and fees in every price."); button "Search flights". Round 5: same words; the card now follows the one empty-state pattern (photo on the left from 641 up, decorative, alt=""). The stay results page shows the same card with an H2. If the stay can't be checked in time: "We couldn’t check this stay just now", "The property didn’t answer in time. Try again in a moment.", button "Try again".
+- When the stays supplier refuses (Stays not switched on), the page shows one card in place of the hotel (components/hotels/Unavailable.tsx): H1 "Stays are coming soon"; "You can’t book stays on Destaero yet. Flights are open now, and the price you see is what you pay." (round 6; was "..., with taxes and fees in every price."); button "Search flights". Round 5: same words; the card now follows the one empty-state pattern (photo on the left from 641 up, decorative, alt=""). The stay results page shows the same card with an H2. If the stay can't be checked in time: "We couldn’t check this stay just now", "The property didn’t answer in time. Try again in a moment.", button "Try again".
 - When the supplier doesn't answer: H1 "We couldn’t check this stay just now"; "The property didn’t answer in time. Try again in a moment."; button "Try again".
 
 Choose a room (H2)
@@ -598,9 +598,9 @@ As content/copy.md, Guest form, with these changes:
 
 ## Create an account, Sign in, Forgot password, Reset password
 As content/copy.md, Sign up, Log in, Forgot password and Reset password, with the Sign in swap:
-- Create an account: meta title "Create an account | Landfall"; line "Keep your trips, booking references and e-ticket numbers in one place." (copy pass; was "Keep your bookings, ..."); button "Create account"; under the button "Already have an account? Sign in".
+- Create an account: meta title "Create an account | Destaero"; line "Keep your trips, booking references and e-ticket numbers in one place." (copy pass; was "Keep your bookings, ..."); button "Create account"; under the button "Already have an account? Sign in".
 - Forgot password, too many requests (copy pass): "Too many reset links requested. Wait an hour, then try again." (was "asked for").
-- Sign in: meta title "Sign in | Landfall"; H1 "Sign in"; line (copy pass, new) "See your trips, and fill in saved travelers when you book." (after a reset: "Sign in with your new password."); button "Sign in"; under it "New here? Create an account". Error: "That email and password don't match. Try again or reset your password."
+- Sign in: meta title "Sign in | Destaero"; H1 "Sign in"; line (copy pass, new) "See your trips, and fill in saved travelers when you book." (after a reset: "Sign in with your new password."); button "Sign in"; under it "New here? Create an account". Error: "That email and password don't match. Try again or reset your password."
 - Password toggle: "Show" / "Hide", accessible names "Show password" / "Hide password".
 - Reset done: toast "Password changed", then the sign in page with "Sign in with your new password."
 - Split-page photo (the current hero city): decorative, alt="". It sits beside a form and carries no information.
@@ -615,11 +615,11 @@ As content/copy.md, Profile, with one addition at the end: a "Sign out" button (
 - Blocks: Basic information ("Only your name is needed. The rest is up to you."), Contact ("We fill these in for you when you book."), Emergency contact ("Someone to call if something happens while you travel."), Home address; Travel documents ("Your passport number is stored encrypted. We only ever show its last few characters."), Airport security ("Stored encrypted, like your passport number."), Flight preferences, Loyalty programs ("Membership numbers for the airlines you fly with."). Empty values read "Not provided"; saved identity numbers read "Ending in 1234".
 - Gender options: Woman, Man, Non-binary, Prefer to self-describe (then "Your gender"), Prefer not to say; note "Gender here is for your profile only. Tickets use the gender shown on the passport." Seat: Window, Aisle, No preference.
 - Communications: "Confirmations, receipts and changes to your bookings are always sent to <email>. You can’t turn these off, because they hold your tickets and references." Reminders ("Your choice. Changes save straight away."): Trip reminders, "An email up to 3 days before your trip, with your booking reference."; Check-in reminders, "An email the day before your flight, when online check-in is usually open." (Round 7: the scheduled job now sends both, and reads these switches first.)
-- Payment methods: "No saved cards" / "You pay by card at checkout, through Stripe, our payment provider. Your card number goes straight to Stripe, so Landfall never sees or stores it, and there are no cards to manage here." / "To see what you paid for a trip, open the booking in Your trips." Links: Your trips, How payments work.
+- Payment methods: "No saved cards" / "You pay by card at checkout, through Stripe, our payment provider. Your card number goes straight to Stripe, so Destaero never sees or stores it, and there are no cards to manage here." / "To see what you paid for a trip, open the booking in Your trips." Links: Your trips, How payments work.
 - Not built, on purpose: coupons, credits, reviews and reward tiers (the business has none, and the site never shows made-up ones).
 
 ## Your trips (was My bookings)
-Meta title: Your trips | Landfall (noindex)
+Meta title: Your trips | Destaero (noindex)
 - H1: Your trips
 - Tabs: Upcoming, Past, Canceled, each with its count in a small grey pill ("Upcoming 0").
 - Next trip card:
@@ -642,7 +642,7 @@ Meta title: Your trips | Landfall (noindex)
 Round 6 as built (components/account/Bookings.tsx, Saved.tsx, FindBooking.tsx, TripsArt.tsx)
 - The page is Trips, open signed in or out. Top tabs (accessible name "Trips"): Booked; Saved (with the saved count in the grey pill). Saved lives at /bookings?tab=saved. Booked keeps the tabs above (accessible name "Booked trips").
 - Empty Booked: the drawn suitcase on the shore with a boarding pass and a flight line (decorative), with the words above.
-- Find your booking (H2), signed out: "Booked without signing in? Use the 6-character reference from your confirmation email." Fields "Booking reference" and "Email you booked with". Button "Find booking" (while looking: "Looking it up"). Errors: "Enter the 6-character booking reference"; "Enter the email you booked with, like name@example.com". Panels: "We couldn’t find that booking" / "Check the reference and the email against your confirmation email; both need to match. Still stuck? Contact us with your reference."; "Too many tries for now" / "For your security, wait a few minutes before trying again, or contact us and we’ll find it for you."; "We couldn’t look it up just now" / "Your booking is safe. Try again in a moment."; "This booking is in a Landfall account" / "Sign in with the account you booked with to see it." (signed in to another account: "It belongs to a different account. Sign out, then sign in with the account you booked with to see it.") with "Sign in".
+- Find your booking (H2), signed out: "Booked without signing in? Use the 6-character reference from your confirmation email." Fields "Booking reference" and "Email you booked with". Button "Find booking" (while looking: "Looking it up"). Errors: "Enter the 6-character booking reference"; "Enter the email you booked with, like name@example.com". Panels: "We couldn’t find that booking" / "Check the reference and the email against your confirmation email; both need to match. Still stuck? Contact us with your reference."; "Too many tries for now" / "For your security, wait a few minutes before trying again, or contact us and we’ll find it for you."; "We couldn’t look it up just now" / "Your booking is safe. Try again in a moment."; "This booking is in a Destaero account" / "Sign in with the account you booked with to see it." (signed in to another account: "It belongs to a different account. Sign out, then sign in with the account you booked with to see it.") with "Sign in".
 - Saved: filter chips All, Flights, Stays, Places (a kind shows once something of it is saved; heading "Everything saved", or "Saved flights" and so on). Empty: "No saves yet" / "Tap the heart on a flight, a stay or a city and it waits here, with the price it had when you saved it." / "Start exploring". Loading "Loading your saves"; failed "We couldn’t load your saves" / "They’re safe in your account. Try again in a moment." / "Try again".
 - Saved cards: "Price when saved"; past dates "These dates have passed" with "Pick new dates" (flights) or "Choose new dates" (stays); otherwise "Search again" or "See the stay"; places "Search flights to Lisbon" (Flights) and "Search stays in Lisbon" (Stays).
 - Signed out, Saved: "Saved on this device only" / "Sign in and they join your account, so you’ll see them on your phone and laptop." (nothing saved yet: "Keep your saves on every device" / "Sign in first and everything you save stays with your account.") with "Sign in" and "Create an account".
@@ -673,7 +673,7 @@ After a cancel (build/handover.md item)
 Built by WP4 from design/refine-r5.md section 10. The article text below is generated from lib/help/content.ts, which is the source; edit there and regenerate this list. "(link: /path)" marks an internal link in the text. Lines marked "Client to confirm" are never shown.
 
 ## Hub (/help)
-- Meta title: Help Center | Landfall. Description: Answers about booking flights and stays, payments, changes, refunds and your trips on Landfall.
+- Meta title: Help Center | Destaero. Description: Answers about booking flights and stays, payments, changes, refunds and your trips on Destaero.
 - H1: Help Center. Line: Answers about booking, payments, changes and your trips. Search, or pick a topic.
 - Search (role search, accessible name "Help Center"): label "Search help" (visually hidden), placeholder "Try refund, e-ticket or currency", button "Search".
 - Results: "3 articles for “refund”" (one: "1 article for “refund”"); none: "No articles match “xyz”", "Try another word, or contact us.", then "Popular articles"; link "Clear search".
@@ -713,7 +713,7 @@ Tile line: Searching, fares, bags and travelers
 - Summary: It depends on the fare. Each fare lists its cabin and checked bags.
 - Bag allowances are set by the airline and depend on the fare. Before you choose, each fare lists the personal item, cabin bag and checked bags it includes, with their weights when the airline gives them.
 - To see only flights with bags included, use the Bags filter on the results page.
-- Landfall doesn't sell extra bags yet. You may be able to add one with the airline after you book, using your booking reference.
+- Destaero doesn't sell extra bags yet. You may be able to add one with the airline after you book, using your booking reference.
 - Client to confirm (never on screen): Bag purchases with the airline after booking ("You may be able to add one with the airline after you book").
 
 #### Booking for children and infants
@@ -738,7 +738,7 @@ Tile line: Searching, fares, bags and travelers
 #### Seats and checking in
 - URL: /help/flights/seats-and-check-in
 - Summary: Seats are chosen with the airline after you book, and you check in with the airline.
-- Landfall doesn't sell seat selection yet. Each fare says whether you can choose a seat with the airline before check-in, or whether the airline assigns one at check-in.
+- Destaero doesn't sell seat selection yet. Each fare says whether you can choose a seat with the airline before check-in, or whether the airline assigns one at check-in.
 - Check in online with the airline before you go, using your booking reference. Bring the passport or ID you entered for each traveler.
 - Your booking reference is in your confirmation email and in Trips (link: /bookings).
 
@@ -801,7 +801,7 @@ Tile line: Changing a booking, refunds and airline changes
 - To change or cancel a booking, contact us with your booking reference. In Trips (link: /bookings), "Contact us to cancel" opens a message with the reference filled in.
 - What's possible depends on the rules of your booking. For flights, the airline's fare rules decide whether a change or refund is allowed and what it costs. For stays, the rate's cancellation policy decides: free cancellation until a set date, or non-refundable.
 - You'll find the rules on your booking in Trips and in your confirmation email.
-- Client to confirm (never on screen): Any Landfall fee for changes or cancellations (none is charged or mentioned today).
+- Client to confirm (never on screen): Any Destaero fee for changes or cancellations (none is charged or mentioned today).
 
 #### When will I get my refund?
 - URL: /help/changes/refunds. Popular article 6 on the hub.
@@ -820,14 +820,14 @@ Tile line: Changing a booking, refunds and airline changes
 ### Stays (/help/stays)
 Tile line: Booking a stay, cancellation and check-in
 
-#### Can I book stays on Landfall? (while stays are coming soon)
+#### Can I book stays on Destaero? (while stays are coming soon)
 - URL: /help/stays/booking-stays
 - Summary: Not yet. Stays are coming soon; flights are open now.
-- Not yet. Stays are coming soon to Landfall. Until they open, stay pages show "Stays are coming soon".
+- Not yet. Stays are coming soon to Destaero. Until they open, stay pages show "Stays are coming soon".
 - Flights are open now, and the price you see is what you pay. Search flights (link: /).
 - Client to confirm (never on screen): When stays open, switch STAYS_LIVE on.
 
-#### Can I book stays on Landfall? (when stays can be booked)
+#### Can I book stays on Destaero? (when stays can be booked)
 - URL: /help/stays/booking-stays
 - Summary: Yes. Search by city, dates, guests and rooms.
 - Yes. Search stays by city, dates, guests and rooms. Results show the total for your whole stay, and each property lists its rooms and rates.
@@ -902,7 +902,7 @@ Tile line: Card safety and what this browser keeps
 - We never ask for card details by phone, email or chat. If someone does, don't share them and contact us.
 - Client to confirm (never on screen): "We never ask for card details by phone, email or chat."
 
-#### What Landfall keeps in your browser
+#### What Destaero keeps in your browser
 - URL: /help/safety/this-browser
 - Summary: Your recent searches, your currency and, when you sign in, your session.
   - Recent searches and the trips you looked at are kept in this browser only, so the homepage can show them under Recommended for you. They're never sent to us. Clear them with Clear recent searches on the homepage.
@@ -920,18 +920,18 @@ Tile line: Card safety and what this browser keeps
 
 ## About
 As content/copy.md, About, with these changes:
-- Meta description: Landfall is a place to search, book and keep flights and stays, with every price shown as a full total and card payments by Stripe.
-- H1: About Landfall
+- Meta description: Destaero is a place to search, book and keep flights and stays, with every price shown as a full total and card payments by Stripe.
+- H1: About Destaero
 - Line and flights-only line: as content/copy.md.
 - Banner photo (round 5, 21:9), alt: An airliner's wing over green mountain ridges, white clouds in a blue sky above
 - Round 5: the four H2s are reading-page heads (t-section). "Talk to us" ends with a new sentence: "Answers to the most common questions are in the Help Center." (link: /help)
-- No full-width photo between sections: Landfall's spec has one photo on About. content/copy.md's two other About photos and their alts are not used, which also closes build/handover.md's About photo item.
+- No full-width photo between sections: Destaero's spec has one photo on About. content/copy.md's two other About photos and their alts are not used, which also closes build/handover.md's About photo item.
 - Body H2s and text ("What you can book", "How booking works", "Your trips, in one place" (copy pass; was "Your bookings, in one place"), "Talk to us"): as content/copy.md, with one change to the trips section: "With an account, Trips keeps your upcoming and past bookings, their references and the travel documents the airline issues, on your phone or your computer."
-- Copy pass: the line under the H1 reads "Search, book and keep your flights and stays in one place." "What you can book" opens, while stays can't be booked (staysOpen() false), with "Flights today, and stays (hotels, apartments and more) once they open on Landfall." and, once they can, "Flights and stays: hotels, apartments and more."
+- Copy pass: the line under the H1 reads "Search, book and keep your flights and stays in one place." "What you can book" opens, while stays can't be booked (staysOpen() false), with "Flights today, and stays (hotels, apartments and more) once they open on Destaero." and, once they can, "Flights and stays: hotels, apartments and more."
 
 ## Contact
 As content/copy.md, Contact, with these changes:
-- Meta description: Call or email Landfall about a booking, a payment or anything else on the site. Have your booking reference ready.
+- Meta description: Call or email Destaero about a booking, a payment or anything else on the site. Have your booking reference ready.
 - Line under the H1 (copy pass): Call or email us about a booking, a payment or anything else. For a trip, have your booking reference ready: it's in your confirmation email.
 - Photo (round 5, a hotel lobby): decorative, alt="".
 - Round 5, above the form, one link row to the Help Center: "Find answers in the Help Center", under it "Bookings, payments, changes and refunds, in short articles".
@@ -940,7 +940,7 @@ As content/copy.md, Contact, with these changes:
 - No support hours. The spec asks for a support hours placeholder; a visible placeholder would break the anti-slop rule and the client hasn't given hours (content/copy.md, question 3). Leave a CLIENT COPY REQUIRED comment.
 
 ## Terms and Privacy
-Round 5: the Terms page's "Price display" paragraph uses the footer's new price note (no "over the last 30 days"). Privacy's "Cookies and this browser" ends with a new line: "Everything else this browser keeps, and for how long, is listed in the Help Center: What Landfall keeps in your browser." (link: /help/safety/this-browser)
+Round 5: the Terms page's "Price display" paragraph uses the footer's new price note (no "over the last 30 days"). Privacy's "Cookies and this browser" ends with a new line: "Everything else this browser keeps, and for how long, is listed in the Help Center: What Destaero keeps in your browser." (link: /help/safety/this-browser)
 
 Round 5, item 14: the Terms page's currency line reads "Prices in other currencies are approximate. They are converted at the European Central Bank’s daily reference rate for the currencies it publishes, and at the daily rate from Currency API, a free open data source, for the others. You always pay in US dollars."
 
@@ -956,7 +956,7 @@ As content/copy.md, Terms and Privacy. No "Last updated" line and no contents li
 Error (500): "Something went wrong on our side" / "Try again in a moment. If you were paying, check Trips or your email first, so you don't book twice." (copy pass: no "Please") / button "Try again", link "Go to your trips".
 
 ## Cookie notice
-As content/copy.md, Cookie notice. Not shown in the demo. Round 5 correction: the build does set one first-party cookie (lf_vid, a visitor id kept for a year) and the sign-in session cookies; the Help Center article "What Landfall keeps in your browser" lists them. Whether a notice is needed is a question for the client.
+As content/copy.md, Cookie notice. Not shown in the demo. Round 5 correction: the build does set one first-party cookie (lf_vid, a visitor id kept for a year) and the sign-in session cookies; the Help Center article "What Destaero keeps in your browser" lists them. Whether a notice is needed is a question for the client.
 
 ---
 
@@ -966,7 +966,7 @@ As content/copy.md, Email, with these changes.
 Footers (build/handover.md item: password emails asked for a booking reference)
 - Booking emails: Questions? Call +1 (555) 010-0199 or email hello@example.com. Include your booking reference.
 - Account emails (reset password, password changed): Questions? Call +1 (555) 010-0199 or email hello@example.com.
-- Both: the demo notice (Landfall version), then "You're getting this email because of a booking or account on Landfall."
+- Both: the demo notice (Destaero version), then "You're getting this email because of a booking or account on Destaero."
 
 ## Flight booking confirmed
 - Subject: You're going to Lisbon on Fri, Nov 20
@@ -1001,7 +1001,7 @@ Sent only when a card was authorized but the airline or property couldn't confir
 - (Like content/copy.md's failure copy, this assumes the card is charged only after the booking is confirmed: content/copy.md, question 9.)
 
 ## Trip reminder (round 7)
-Sent once, up to 3 days before a flight or stay starts (not in the first day after booking). Footer reason: "You’re getting this reminder because of a booking on Landfall. With an account, you can turn reminders off under Account, Communications."
+Sent once, up to 3 days before a flight or stay starts (not in the first day after booking). Footer reason: "You’re getting this reminder because of a booking on Destaero. With an account, you can turn reminders off under Account, Communications."
 - Flight subject and H1: Your trip to Lisbon is in 3 days ("tomorrow" the day before)
 - Preview text: Booking reference K7MQ2D. Your flights and what to do before you go.
 - Rows: Outbound, Return, Travelers, Airline reference
@@ -1018,7 +1018,7 @@ Flights only, sent once the day before departure (or on the day), in place of th
 - Rows: Outbound, Travelers. Button: View your booking
 
 ## Booking canceled, Flight times changed, Reset your password, Password changed
-As content/copy.md, with the Landfall name and the account footer on the two password emails.
+As content/copy.md, with the Destaero name and the account footer on the two password emails.
 
 ---
 
@@ -1047,7 +1047,7 @@ As content/copy.md, Mock data set, with these additions:
 ---
 
 # Notes for the Developer
-1. **Global swaps.** Sign in for Log in, My bookings for Bookings, Landfall for Overwing, both months in date ranges, total-first price blocks. Plumbing assumption 14 applies: update lib/text.ts, lib/emails.ts and lib/mock/ where they hold these strings.
+1. **Global swaps.** Sign in for Log in, My bookings for Bookings, Destaero for Overwing, both months in date ranges, total-first price blocks. Plumbing assumption 14 applies: update lib/text.ts, lib/emails.ts and lib/mock/ where they hold these strings.
 2. **Passenger ages.** The search panel follows content/copy.md and the shared passenger-form errors: adults 12 and over, children 2 to 11, infants under 2. The prototype's "18 and over" and "2 to 17" change to match. If Duffel's live passenger rules turn out to differ, change the panel help, the form errors and the mock validation together.
 3. **Prototype lines that change.** Calendar hint "or Done for one way" becomes "or press Done for a one-way trip"; "Rooms and guests" and "1 room, 2 adults" become "Guests and rooms" and "2 adults, 1 room"; the compact bar's "Anywhere to anywhere", "Hotels anywhere" and "Any dates" become "Where to?", "Which city?" and "Add dates"; the destinations H2 and note change; the status line adds the dates in the "Nov 20 to Nov 27" form.
 4. **Contact details move** from checkout to the lead traveler and lead guest cards (the spec puts email and phone on the passenger form). Checkout shows a recap with "Edit".
@@ -1062,11 +1062,11 @@ As content/copy.md, Mock data set, with these additions:
 ---
 
 # Questions for the client
-content/copy.md lists the 15 open questions (name and brand, hotels approval, contacts, legal, market, fees, story, cancellations, payment order, accounts, emails, destinations, cookies, suppliers, social). They all still apply; they are not repeated here. Landfall adds these:
+content/copy.md lists the 15 open questions (name and brand, hotels approval, contacts, legal, market, fees, story, cancellations, payment order, accounts, emails, destinations, cookies, suppliers, social). They all still apply; they are not repeated here. Destaero adds these:
 16. **Cards.** Which card brands do you accept through Stripe? The footer and checkout show Visa and Mastercard marks as placeholders until you tell us.
 17. **Sales lines.** When the supplier sends them, do you want "was" prices struck through and lines like "Only 2 left at this price" shown? They are accurate when shown, but they can read as sales pressure (spec, decision 5).
 18. **Hero cities.** Which three cities should open the home page? Lisbon, Cape Town and New York are placeholders, each shown where it meets the water, with a fare from your main departure city (question 5).
-19. **Help Center facts (round 5).** The articles describe the build as it behaves today. Please confirm or correct: the card brands you accept; how long a released card hold takes; refunds "usually within 5 to 10 business days"; "we never ask for card details by phone, email or chat"; whether Landfall charges its own fee for changes or cancellations; what booking data is kept after an account is deleted; whether bags can be bought with the airline after booking; the list of what the site keeps in the browser; and your support hours (left out until you give them).
+19. **Help Center facts (round 5).** The articles describe the build as it behaves today. Please confirm or correct: the card brands you accept; how long a released card hold takes; refunds "usually within 5 to 10 business days"; "we never ask for card details by phone, email or chat"; whether Destaero charges its own fee for changes or cancellations; what booking data is kept after an account is deleted; whether bags can be bought with the airline after booking; the list of what the site keeps in the browser; and your support hours (left out until you give them).
 20. **Deals figures (round 5).** The "usual" fares and rates behind every savings line and the home promo are fixed demo figures until your deals content arrives. Which comparison will the real figures use?
 
 ---
@@ -1078,6 +1078,6 @@ content/copy.md lists the 15 open questions (name and brand, hotels approval, co
 - **A "Last updated" date and contents list on the legal pages:** there is no text yet to date or list.
 - **A supporting line on the pre-footer band:** every fact it could carry is already on the home page above it.
 - **Property review scores, scarcity and "was" prices in the demo:** the mock data has none, and they are never invented. The copy patterns are ready if Duffel sends them.
-- **Region pills on Popular destinations and quick chips on flight results:** not in Landfall's spec.
+- **Region pills on Popular destinations and quick chips on flight results:** not in Destaero's spec.
 
 Copy complete.

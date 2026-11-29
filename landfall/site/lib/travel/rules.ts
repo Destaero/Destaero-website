@@ -205,7 +205,7 @@ export const REFUND_PAID = 'Refunds go back to the card you paid with. Once the 
 export const NO_SHOW = 'If you miss a flight without canceling first, the airline may cancel the rest of the trip, including the return, and keep the fare.';
 export const HOW_TO_CHANGE = 'To change or cancel, contact us with your booking reference before the first flight. We ask the airline for you.';
 export const BEFORE_DEPARTURE = 'These rules apply until the first flight leaves.';
-export const EXTRAS_NOTE = 'Prices the airline quoted for this search. Landfall can’t add bags yet; you may be able to add them with the airline after you book.';
+export const EXTRAS_NOTE = 'Prices the airline quoted for this search. Destaero can’t add bags yet; you may be able to add them with the airline after you book.';
 
 /* ---------- plain text, for emails and print ---------- */
 export function bagsText(r: FareRules, airline: string): string {

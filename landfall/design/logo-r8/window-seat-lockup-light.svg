@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210.66 48" width="421.33" height="96">
+  <!-- Destaero lockup, Window seat, for white and light grounds. The word is live text in Graphik 600 (the licence covers live web text only: never convert it to outlines). Capitals, +0.14em, cap height centred on the mark. At header size: mark 36px tall, word 20px, gap 11px. -->
+  <g transform="translate(-9 0)"><path d="M22.5 3H25.5A13.5 13.5 0 0 1 39 16.5V31.5A13.5 13.5 0 0 1 25.5 45H22.5A13.5 13.5 0 0 1 9 31.5V16.5A13.5 13.5 0 0 1 22.5 3ZM22.5 7.5H25.5A9 9 0 0 1 34.5 16.5V31.5A9 9 0 0 1 25.5 40.5H22.5A9 9 0 0 1 13.5 31.5V16.5A9 9 0 0 1 22.5 7.5Z" fill="#0E2357" fill-rule="evenodd"/><path d="M15.9 23L32.1 30.6V31.5A6.6 6.6 0 0 1 25.5 38.1H22.5A6.6 6.6 0 0 1 15.9 31.5Z" fill="#0A8DB8"/></g>
+  <text x="44.67" y="33.58" font-family="Graphik, 'Helvetica Neue', Arial, sans-serif" font-weight="600" font-size="26.67" letter-spacing="3.73" fill="#0E2357">DESTAERO</text>
+</svg>

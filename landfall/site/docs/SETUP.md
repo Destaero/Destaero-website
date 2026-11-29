@@ -1,4 +1,4 @@
-# Landfall: accounts and environment setup
+# Destaero: accounts and environment setup
 
 Everything the backend needs, in the order to do it. All keys go into **`landfall/site/.env.local`**. That file already exists with two values filled in (`DATA_ENCRYPTION_KEY` and `CRON_SECRET`, both generated locally). Git ignores it.
 
@@ -112,7 +112,7 @@ Resend works without a domain, with one limit: it only delivers to **your own Re
    - `SMTP_PORT=587`
    - `SMTP_USER=resend`
    - `SMTP_PASSWORD=` the API key
-   - `EMAIL_FROM="Landfall <onboarding@resend.dev>"`
+   - `EMAIL_FROM="Destaero <onboarding@resend.dev>"`
    - `SUPPORT_EMAIL=` your Resend signup address
 4. Optional: send Supabase's account emails through Resend too. In Supabase go to **Authentication → Emails → SMTP Settings** and enter the same host, port, user and key, with sender `onboarding@resend.dev`. This lifts Supabase's built-in limit of a few emails an hour, but the same "only to your own address" limit applies until a domain is verified.
 
@@ -129,7 +129,7 @@ Without SMTP, booking emails are written to the server log and to the `email_log
    - `SMTP_PORT=587`
    - `SMTP_USER=resend`
    - `SMTP_PASSWORD=` your Resend API key
-   - `EMAIL_FROM="Landfall <bookings@clientdomain.com>"`
+   - `EMAIL_FROM="Destaero <bookings@clientdomain.com>"`
    - `SUPPORT_EMAIL=` the inbox that should receive contact-form messages
 
 ## 5. Already done for you
@@ -168,6 +168,29 @@ After the swap:
 - Check `/api/health` shows every service connected.
 - Make one real low-value booking.
 - Delete your personal keys from your own `.env.local`.
+
+## 8. Seasonal themes
+
+The site dresses itself for the season, by date. At Christmas, for example:
+- lights strung from the hero's top corners that twinkle and blink, and falling snow;
+- snow piled on the search card and the destination cards;
+- a pine-green promo band with holly and a gift tag;
+- lights with stockings and candy canes across the band above the footer.
+
+Black Friday week, winter, spring, summer and fall each have their own set. Buttons, prices, search and the booking steps never change. Visitors can pause the moving parts with the Pause button at the bottom right of the hero, and nothing moves for anyone whose device asks for reduced motion.
+
+There is no admin panel. The dates and words are in `lib/seasons.ts`, what each theme adds is in `components/season/spec.ts`, and the look is in `app/styles/season.css`. The server reads the date on every visit (US Eastern time), so each theme starts and ends on its day with no deploy.
+
+| To do this | Do this |
+|---|---|
+| See what is showing, the year's calendar, and every theme | Open `/seasons` |
+| Look at one theme today | Add `?season=christmas` (or `black-friday`, `winter`, `spring`, `summer`, `autumn`, `off`) to any address. It changes only your browser, until you close it. `?season=auto` goes back |
+| Change a theme's dates or words | Edit its entry in `lib/seasons.ts` and deploy |
+| Hide the layer, or hold one theme | Set `SEASON` to `off` or a theme's id in Netlify's environment variables and redeploy. Empty or `auto` follows the calendar |
+| Change a theme's decorations | `components/season/spec.ts` (which pieces), `app/styles/season.css` (how they look and move) |
+| Change a theme's promo band colour | `app/styles/tokens.css`, the "Seasonal themes" block |
+
+Before a theme promises anything (a sale, a discount, a deadline), the fares must really be reduced and the end date must be real: the words in `lib/seasons.ts` say nothing of the kind today.
 
 ## Check it works
 

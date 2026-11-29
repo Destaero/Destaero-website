@@ -60,7 +60,7 @@ export function downloadIcs(b: Booking) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `landfall-${b.ref}.ics`;
+    a.download = `destaero-${b.ref}.ics`;
     document.body.appendChild(a);
     a.click();
     a.remove();

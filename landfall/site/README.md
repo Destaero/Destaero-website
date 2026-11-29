@@ -1,4 +1,4 @@
-# Landfall (working name, a placeholder): travel booking site
+# Destaero: travel booking site
 
 The Phase 1 booking platform:
 - Next.js 16 (App Router).
@@ -6,7 +6,7 @@ The Phase 1 booking platform:
 - Accounts and data in **Supabase**.
 - Payments through **Stripe**.
 
-"Landfall", the contacts and the legal text are placeholders until the client supplies their own. This is the live design. Overwing (`../../site/`) is a separate design study and isn't connected to this backend.
+The site is called **Destaero** (named 2026-11-29). "Landfall", its working name, stays as the project's code name: the `landfall/` folder, comments, CSS classes such as `.a-landfall`, and keys such as `landfall:*` in the browser's storage, the encryption key's fallback and the booking-lookup hash label. Those are never shown to visitors, and changing the stored keys and labels would lose saved drafts and break existing bookings. The contacts and the legal text are placeholders until the client supplies their own. This is the live design. Overwing (`../../site/`) is a separate design study and isn't connected to this backend.
 
 - **Setup** (accounts, keys, `.env.local`): [docs/SETUP.md](docs/SETUP.md)
 - **How the backend works** (architecture, booking flow, security, API, operations): [docs/BACKEND.md](docs/BACKEND.md)

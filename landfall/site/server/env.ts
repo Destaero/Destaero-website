@@ -35,7 +35,7 @@ const Schema = z.object({
   SMTP_PORT: z.preprocess(empty, z.coerce.number().int().positive().default(587)),
   SMTP_USER: opt(z.string()),
   SMTP_PASSWORD: opt(z.string()),
-  EMAIL_FROM: z.preprocess(empty, z.string().default('Landfall <bookings@example.com>')),
+  EMAIL_FROM: z.preprocess(empty, z.string().default('Destaero <bookings@example.com>')),
   SUPPORT_EMAIL: opt(z.email()),
 
   DATA_ENCRYPTION_KEY: opt(z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64')),

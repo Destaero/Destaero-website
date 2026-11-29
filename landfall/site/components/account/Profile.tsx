@@ -426,7 +426,7 @@ function PaymentsSection() {
       <Icon name="card-duo" size="spot-lg" className="ac-pay__art" />
       <div className="ac-pay__text">
         <h3 id="pm-h" className="ac-block__title">No saved cards</h3>
-        <p>You pay by card at checkout, through Stripe, our payment provider. Your card number goes straight to Stripe, so Landfall never sees or stores it, and there are no cards to manage here.</p>
+        <p>You pay by card at checkout, through Stripe, our payment provider. Your card number goes straight to Stripe, so Destaero never sees or stores it, and there are no cards to manage here.</p>
         <p className="t-muted">To see what you paid for a trip, open the booking in Your trips.</p>
         <div className="ac-pay__links">
           <Link prefetch={false} className="a-link" href="/bookings">Your trips</Link>

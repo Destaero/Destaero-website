@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 206.15 48" width="412.3" height="96">
+  <!-- Destaero lockup, Wing pin, for the hero photo and navy grounds (transparent: view it on navy). The word is live text in Graphik 600 (the licence covers live web text only: never convert it to outlines). Capitals, +0.14em, cap height centred on the mark. At header size: mark 36px tall, word 20px, gap 11px. -->
+  <g transform="translate(-11.29 0)"><path d="M34.31 44C25.81 38.89 14.53 31.11 11.59 19.32A12.34 12.34 0 0 1 35.53 13.35C37.34 20.61 37.38 31.19 34.31 44ZM17.58 16.34A5.98 5.98 0 1 0 29.54 16.34A5.98 5.98 0 1 0 17.58 16.34Z" fill="#FFFFFF" fill-rule="evenodd"/><path d="M19.92 16.34A3.65 3.65 0 1 0 27.21 16.34A3.65 3.65 0 1 0 19.92 16.34Z" fill="#4CCFF2"/></g>
+  <text x="40.16" y="33.58" font-family="Graphik, 'Helvetica Neue', Arial, sans-serif" font-weight="600" font-size="26.67" letter-spacing="3.73" fill="#FFFFFF">DESTAERO</text>
+</svg>

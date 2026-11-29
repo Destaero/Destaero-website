@@ -62,7 +62,7 @@ export function renderEmail(e: EmailContent, palette: Palette): string {
 <tr><td align="center" style="padding:32px 12px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background:${c.surface};border-radius:16px;border:1px solid ${c.line}">
 <tr><td class="px" style="padding:32px 40px 0">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:${UI};font-size:24px;line-height:1;font-weight:600;letter-spacing:-0.5px;color:${c.ink};padding:0 0 8px">landfall</td></tr>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:${UI};font-size:24px;line-height:1;font-weight:600;letter-spacing:-0.5px;color:${c.ink};padding:0 0 8px">destaero</td></tr>
   <tr><td>${landfall(c, 124, c.ink, 2)}</td></tr></table>
 </td></tr>
 <tr><td class="px" style="padding:36px 40px 8px">

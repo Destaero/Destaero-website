@@ -14,6 +14,7 @@
    ===================================================================== */
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { SEASON_IDS } from '@/lib/seasons';
 
 const PROTECTED = [/^\/account(\/|$)/, /^\/bookings\/[^/]/];
 
@@ -26,7 +27,25 @@ function withVisitor(request: NextRequest, response: NextResponse): NextResponse
   return response;
 }
 
+/* Seasonal theme preview (lib/seasons.ts, server/season.ts): ?season=<id> on any address shows that theme in this
+   browser until it closes, ?season=off hides the layer, ?season=auto (or anything else) goes back to the calendar.
+   The answer is a redirect to the same address without the parameter, so the page that loads already has the cookie. */
+const SEASON = 'lf_season';
+const SEASON_PREVIEWS: readonly string[] = [...SEASON_IDS, 'off'];
+function seasonPreview(request: NextRequest): NextResponse | null {
+  const want = request.nextUrl.searchParams.get('season');
+  if (want === null || request.method !== 'GET' || request.nextUrl.pathname.startsWith('/api/')) return null;
+  const to = request.nextUrl.clone();
+  to.searchParams.delete('season');
+  const redirect = NextResponse.redirect(to);
+  if (SEASON_PREVIEWS.includes(want)) redirect.cookies.set(SEASON, want, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/' });
+  else redirect.cookies.delete(SEASON);
+  return redirect;
+}
+
 export async function proxy(request: NextRequest) {
+  const preview = seasonPreview(request);
+  if (preview) return preview;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return withVisitor(request, NextResponse.next({ request }));
