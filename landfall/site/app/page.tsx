@@ -48,7 +48,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const data = homeData(undefined, { hotelPages });
   const rateOf = (code: string) => data.cities.find((c) => c.code === code);
   /* the hero's Stays caption names a nightly price only while stays can be booked ("Stays in Lisbon" otherwise) */
-  const heroStays: Record<string, number | null> = staysOpen ? { LIS: rateOf('LIS')?.rate ?? null, CPT: rateOf('CPT')?.rate ?? null, JFK: rateOf('JFK')?.rate ?? null } : {};
+  const heroStays: Record<string, number | null> = staysOpen ? Object.fromEntries(['LIS', 'LOS', 'CPT', 'JFK', 'CAI'].map((c) => [c, rateOf(c)?.rate ?? null])) : {};
   const destStays = Object.fromEntries(DESTINATIONS.map((d) => [d.code, { slug: rateOf(d.code)?.slug ?? '', from: rateOf(d.code)?.rate ?? null }]));
   return (
     <HomeMode initial={mode}>

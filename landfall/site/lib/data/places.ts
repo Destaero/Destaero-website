@@ -37,7 +37,10 @@ export const AIRPORTS: Airport[] = [
   { code: 'EZE', name: 'Buenos Aires Ezeiza', city: 'Buenos Aires', country: 'Argentina' },
   { code: 'BKK', name: 'Bangkok Suvarnabhumi', city: 'Bangkok', country: 'Thailand' },
   { code: 'RAK', name: 'Marrakech Menara', city: 'Marrakech', country: 'Morocco' },
-  { code: 'NBO', name: 'Nairobi Jomo Kenyatta', city: 'Nairobi', country: 'Kenya' }
+  { code: 'NBO', name: 'Nairobi Jomo Kenyatta', city: 'Nairobi', country: 'Kenya' },
+  /* 2026-12-03: the hero's two African slides */
+  { code: 'LOS', name: 'Lagos Murtala Muhammed', city: 'Lagos', country: 'Nigeria' },
+  { code: 'CAI', name: 'Cairo International', city: 'Cairo', country: 'Egypt' }
 ];
 
 export const CITIES: City[] = [
@@ -54,6 +57,9 @@ export const CITIES: City[] = [
   /* round 3: the catalogue's two new hotel cities */
   { id: 'singapore', name: 'Singapore', country: 'Singapore', lat: 1.2931, lng: 103.852 },
   { id: 'marrakech', name: 'Marrakech', country: 'Morocco', lat: 31.6258, lng: -7.9891 },
+  /* 2026-12-03: the hero's two African slides (Lagos measured from Victoria Island) */
+  { id: 'lagos', name: 'Lagos', country: 'Nigeria', lat: 6.4281, lng: 3.4219 },
+  { id: 'cairo', name: 'Cairo', country: 'Egypt', lat: 30.0444, lng: 31.2357 },
   /* Duffel's test hotels (docs, Test hotels): only offered while Duffel runs with a test token */
   { id: 'duffel-test-hotels', name: 'Duffel test hotels', country: 'Test mode', lat: -24.38, lng: -128.32, testOnly: true }
 ];

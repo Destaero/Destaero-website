@@ -275,6 +275,31 @@
    "h": 533
   }
  },
+ "hero/cairo-nile-felucca": {
+  "webp": [
+   [
+    960,
+    640
+   ],
+   [
+    1600,
+    1067
+   ],
+   [
+    2400,
+    1600
+   ],
+   [
+    3200,
+    2134
+   ]
+  ],
+  "fallback": {
+   "src": "/images/hero/cairo-nile-felucca-1600.jpg",
+   "w": 1600,
+   "h": 1067
+  }
+ },
  "hero/cape-town-table-mountain": {
   "webp": [
    [
@@ -296,6 +321,27 @@
   ],
   "fallback": {
    "src": "/images/hero/cape-town-table-mountain-1600.jpg",
+   "w": 1600,
+   "h": 1067
+  }
+ },
+ "hero/lagos-lagoon-civic-towers": {
+  "webp": [
+   [
+    960,
+    640
+   ],
+   [
+    1600,
+    1067
+   ],
+   [
+    2400,
+    1600
+   ]
+  ],
+  "fallback": {
+   "src": "/images/hero/lagos-lagoon-civic-towers-1600.jpg",
    "w": 1600,
    "h": 1067
   }

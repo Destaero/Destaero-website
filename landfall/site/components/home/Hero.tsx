@@ -35,11 +35,15 @@ export const HERO_SIZES = '(min-aspect-ratio: 3/2) 113vw, 169vh';
 const SLIDES = [
   { key: 'lisbon', slug: 'lisbon', photo: 'hero/lisbon-alfama-river', sizes: HERO_SIZES, place: 'Lisbon', code: 'LIS', fare: 412,
     alt: "Lisbon's Alfama roofs running down to the Tagus under a deep blue sky, a cruise ship at the quay" },
+  { key: 'lagos', slug: 'lagos', photo: 'hero/lagos-lagoon-civic-towers', sizes: HERO_SIZES, place: 'Lagos', code: 'LOS', fare: 786,
+    alt: "Lagos's Civic Towers and the lagoon at Victoria Island under a blue sky with white clouds" },
   { key: 'capetown', slug: 'cape-town', photo: 'hero/cape-town-table-mountain', sizes: HERO_SIZES, place: 'Cape Town', code: 'CPT', fare: 1138,
     alt: "Table Mountain's flat top above Cape Town's towers and harbour under a deep blue sky" },
   /* the New York photo is 8:5, so tall viewports need a wider file */
   { key: 'newyork', slug: 'new-york', photo: 'hero/new-york-lower-manhattan', sizes: '(min-aspect-ratio: 8/5) 113vw, 180vh', place: 'New York', code: 'JFK', fare: 684,
-    alt: "Lower Manhattan's towers and One World Trade Center across the harbour under a blue sky streaked with cloud" }
+    alt: "Lower Manhattan's towers and One World Trade Center across the harbour under a blue sky streaked with cloud" },
+  { key: 'cairo', slug: 'cairo', photo: 'hero/cairo-nile-felucca', sizes: HERO_SIZES, place: 'Cairo', code: 'CAI', fare: 428,
+    alt: 'A felucca sailing on the Nile in Cairo, the Cairo Tower and the city behind it under a blue sky' }
 ];
 
 /* round 3, A1: the copy follows the mode; the photos do not (the place is the same whichever way you arrive).

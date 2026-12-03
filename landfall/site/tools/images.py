@@ -10,12 +10,14 @@ The first hero and destination files came already cut from
 landfall/prototype/ (tools/images.py there); from round 5 the hero and
 destinations topics go through this script too. A key whose original is
 not in assets-src is skipped and its existing files are only listed.
-Usage, from landfall/site/: python -I tools/images.py
+Usage, from landfall/site/: python -I tools/images.py [key ...]
+(with keys, only those are cut again; the manifest is always rebuilt from every file)
 Add a group's photos to CROPS with its topic folder, aspect and focal point.
 """
 import json
 import os
 import re
+import sys
 
 from PIL import Image
 
@@ -55,6 +57,10 @@ CROPS = {
     # covers the mountain in the Bloubergstrand photo; Bloubergstrand takes the small flights banner instead
     "hero/cape-town-table-mountain": (3, 2, 50, 55, [960, 1600, 2400, 3200], 1600),
     "hero/new-york-lower-manhattan": (8, 5, 58, 55, [960, 1600, 2400, 3200], 1600),
+    # 2026-12-03: two African cities join the hero (Varun: Lagos and Cairo). Both are cut tighter from the
+    # top (BOX below) so the skyline sits under the search card at 1025 to 1920, as Cape Town's does
+    "hero/lagos-lagoon-civic-towers": (3, 2, 50, 50, [960, 1600, 2400, 3200], 1600),
+    "hero/cairo-nile-felucca": (3, 2, 50, 50, [960, 1600, 2400, 3200], 1600),
     # Register, forgot and reset pages (4:5 portrait)
     "auth/cape-town-clifton": (4, 5, 42, 50, [480, 800, 1200, 1600], 800),
     "auth/new-york-one-wtc": (4, 5, 44, 45, [480, 800, 1200, 1600], 800),
@@ -100,6 +106,15 @@ SOURCE = {
 }
 
 
+# A region of the original (left, top, right, bottom as fractions) taken before the aspect cut
+BOX = {
+    # Civic Towers at the left third, the lagoon to the right; the pink block at the far left goes
+    "hero/lagos-lagoon-civic-towers": (0.325, 0.0, 1.0, 0.8),
+    # the Cairo Tower at the left, the felucca and the towers to the right; less of the foreground water
+    "hero/cairo-nile-felucca": (0.04, 0.0, 0.834, 0.795),
+}
+
+
 def crop(im, aw, ah, fx, fy):
     w, h = im.size
     if w / h > aw / ah:
@@ -111,14 +126,21 @@ def crop(im, aw, ah, fx, fy):
     return im.crop((left, top, left + nw, top + nh))
 
 
+ONLY = set(sys.argv[1:])
 for key, (aw, ah, fx, fy, widths, fbw) in CROPS.items():
+    if ONLY and key not in ONLY:
+        continue
     topic, name = key.split("/")
     st, sn = SOURCE.get(key, key).split("/")
     src = os.path.join(SRC, st, sn + ".jpg")
     if not os.path.exists(src):
         continue
     os.makedirs(os.path.join(PUB, topic), exist_ok=True)
-    im = crop(Image.open(src).convert("RGB"), aw, ah, fx, fy)
+    im = Image.open(src).convert("RGB")
+    if key in BOX:
+        l, t, r, b = BOX[key]
+        im = im.crop((round(im.width * l), round(im.height * t), round(im.width * r), round(im.height * b)))
+    im = crop(im, aw, ah, fx, fy)
     for tw in widths:
         if tw > im.width:
             continue

@@ -513,6 +513,8 @@ p, li, dd, figcaption { text-wrap: pretty; }
 /* focal points per photo: the city and the water stay in frame at every width */
 .o-hero__slide.-lisbon { --fx: 46%; --fy: 58%; }
 .o-hero__slide.-capetown { --fx: 50%; --fy: 60%; } /* round 5: Table Mountain and the city sit below the search card at 1440 */
+.o-hero__slide.-lagos { --fx: 45%; --fy: 50%; } /* 2026-12-03: Civic Towers left, the lagoon right (cut tighter in tools/images.py BOX) */
+.o-hero__slide.-cairo { --fx: 18%; --fy: 50%; } /* 2026-12-03: phones keep the Cairo Tower; wider screens show it all */
 .o-hero__slide.-newyork { --fx: 60%; --fy: 56%; } /* round 5: Lower Manhattan, One WTC left of centre */
 /* Scrim, measured on all three photos behind every text line (spec 2c): a
    flat ink wash, a deep top fade behind the nav, headline and tabs, a bottom
