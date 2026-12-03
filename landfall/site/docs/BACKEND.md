@@ -13,7 +13,7 @@ How the booking platform works behind the Destaero pages: what runs where, how a
 | Payments | Stripe Payment Element; PaymentIntents with manual capture | `server/payments/stripe.ts` |
 | Email | Any SMTP provider (nodemailer). Supabase sends the account emails | `server/email/` |
 | Validation | zod on every input | `server/bookings/schemas.ts`, `server/validation.ts` |
-| Scheduled job | `GET /api/cron/reconcile`, run every 5 minutes by the Netlify scheduled function `netlify/functions/reconcile.mjs` | `server/bookings/reconcile.ts` |
+| Scheduled job | `GET /api/cron/reconcile`, run every 5 minutes by Supabase (pg_cron, migration `20261203090000_reconcile_schedule.sql`) | `server/bookings/reconcile.ts` |
 
 ## Folders
 
@@ -203,7 +203,7 @@ Duffel facts the code depends on:
   - resends failed emails
   - purges caches
 
-  On Netlify, `netlify/functions/reconcile.mjs` calls the route every 5 minutes (published deploys only; "Run now" under Logs → Functions runs it by hand). `vercel.json` does the same on Vercel. Any other scheduler can call the route with the bearer secret.
+  Supabase calls the route every 5 minutes: pg_cron runs `public.run_reconcile()`, which reads the site's address (`app_url`) and the `CRON_SECRET` (`cron_secret`) from Supabase Vault and calls the route through pg_net. Until both Vault secrets exist it does nothing. Runs are listed in `cron.job_run_details`, answers in `net._http_response`. Vercel's free plan only allows daily cron jobs, so `vercel.json` runs the route once a day as a backup. On Netlify, `netlify/functions/reconcile.mjs` does the same every 5 minutes. Any other scheduler can call the route with the bearer secret.
 - **Request time limit.** Netlify stops any request after 60 seconds, and that limit can't be raised. `FUNCTION_TIME_LIMIT_SECONDS` (default 60) sets the budgets that follow from it:
   - Duffel order and stay booking calls stop waiting 20 seconds before the limit (40 s on Netlify; Duffel allows 130 s). A booking without an answer stays `processing` and the customer sees "we're confirming"; the job or Duffel's webhook finds the order by its booking id.
   - The job starts a supplier retry only early in its run and starts nothing new in its last 10 seconds.

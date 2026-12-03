@@ -23,7 +23,8 @@ const csp = [
   /* supplier photos (hotels, airline logos) come from many hosts, always over https */
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://api.stripe.com https://*.stripe.com${dev ? ' ws: http://localhost:*' : ''}`,
+  /* fonts.googleapis.com: Stripe.js fetches the card form's font stylesheet (components/booking/PaymentElement.tsx) from this page */
+  `connect-src 'self' https://api.stripe.com https://*.stripe.com https://fonts.googleapis.com${dev ? ' ws: http://localhost:*' : ''}`,
   "frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com",
   "frame-ancestors 'none'",
   "form-action 'self'",
@@ -42,7 +43,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  distDir: process.env.NEXT_DIST_DIR || `.next-${palette}`,
+  /* Vercel (VERCEL=1 at build) and Netlify serve the standard .next folder */
+  distDir: process.env.NEXT_DIST_DIR || (process.env.VERCEL ? '.next' : `.next-${palette}`),
   reactStrictMode: true,
   poweredByHeader: false,
   /* keeps the dev badge out of review screenshots */

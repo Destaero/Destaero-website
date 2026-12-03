@@ -152,6 +152,18 @@ Without SMTP, booking emails are written to the server log and to the `email_log
    - Duffel: a live token, a funded balance, and approval to go live.
    - Stripe: account activation and live keys.
 
+## 6b. The live site on Vercel (the client's account)
+
+Vercel builds the app with its standard Next.js settings. `next.config.ts` builds into `.next` when Vercel is building, so nothing else needs setting.
+
+1. **Import.** In Vercel, **Add New → Project**, import the GitHub repo. If the app is not at the repo root, set **Root Directory** to its folder (`landfall/site` in the original repo).
+2. **Environment variables.** Paste the same file as for Netlify, with `APP_URL` set to the Vercel address (later the domain). Leave out `SUPABASE_DB_URL`, `NEXT_DIST_DIR` and `SECRETS_SCAN_OMIT_KEYS`.
+3. **Scheduled job.** The free plan runs `vercel.json`'s cron only once a day, so the 5-minute run comes from Supabase. Once the address is known, run in Supabase's SQL editor:
+   `select vault.create_secret('https://<address>', 'app_url');` and `select vault.create_secret('<CRON_SECRET>', 'cron_secret');`
+   When the domain changes, update `app_url` (`vault.update_secret`, id from `vault.secrets`).
+4. **Webhooks.** Point Stripe's and Duffel's webhooks at `https://<address>/api/webhooks/stripe` and `/api/webhooks/duffel`, and put the new secrets in Vercel.
+5. **Supabase Auth.** Make the address the **Site URL** and add `https://<address>/**` to **Redirect URLs**.
+
 ## 7. Handing over to the client's accounts
 
 Every service is connected only through environment variables, so the switch is a key swap.
